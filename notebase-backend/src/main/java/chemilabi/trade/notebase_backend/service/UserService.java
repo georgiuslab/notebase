@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.service;
 
+import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
 import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.AvatarUpdateDto;
 import chemilabi.trade.notebase_backend.dto.UserDetailsResponseDto;
@@ -51,9 +52,9 @@ public class UserService {
                 userRole = "MODERATOR";
             }
 
-            u.setRole(userRole);
+            u.setRole(AppRole.valueOf(userRole));
         } else {
-            u.setRole("USER");
+            u.setRole(AppRole.USER);
         }
 
         User savedUser = userRepository.save(u);

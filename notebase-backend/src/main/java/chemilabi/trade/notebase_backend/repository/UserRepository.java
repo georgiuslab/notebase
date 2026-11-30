@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.repository;
 
+import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
 import chemilabi.trade.notebase_backend.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -43,4 +44,15 @@ public interface UserRepository extends JpaRepository<User, String> {
         ON CONFLICT (user_id, material_id) DO NOTHING
         """, nativeQuery = true)
     int insertFavorite(@Param("keycloakId") String keycloakId, @Param("materialId") Long materialId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE User u
+            SET u.role = :newRole
+            WHERE u.keycloakId = :targetUserId
+            """)
+    int updateRoleByKeycloakId(
+            @Param("targetUserId") String targetUserId,
+            @Param("newRole") AppRole newRole
+    );
 }

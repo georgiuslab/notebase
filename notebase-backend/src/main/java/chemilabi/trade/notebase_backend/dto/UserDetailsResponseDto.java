@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.dto;
 
+import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
 import chemilabi.trade.notebase_backend.model.User;
 
 import java.time.OffsetDateTime;
@@ -20,7 +21,7 @@ public record UserDetailsResponseDto (
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail(),
-                user.getRole(),
+                String.valueOf(user.getRole()),
                 user.getIsDeleted(),
                 avatar,
                 user.getCreatedAt()
