@@ -13,11 +13,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
@@ -121,7 +119,7 @@ public class MaterialController {
     }
 
     @GetMapping("/my-uploads")
-    public ResponseEntity<PageResponse<MaterialResponseDto>> getMyUploads(
+    public ResponseEntity<PageResponse<MyUploadsResponseDto>> getMyUploads(
             Principal principal,
             @RequestParam(required = false) MaterialStatus status,
             @RequestParam(defaultValue = "0") int page,
@@ -136,7 +134,7 @@ public class MaterialController {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
         String keycloakId = getKeycloakId(principal);
-        PageResponse<MaterialResponseDto> myUploads = materialService.getMyUploads(keycloakId, status, pageable);
+        PageResponse<MyUploadsResponseDto> myUploads = materialService.getMyUploads(keycloakId, status, pageable);
         return ResponseEntity.ok(myUploads);
     }
 

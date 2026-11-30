@@ -174,16 +174,16 @@ public class MaterialService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MaterialResponseDto> getMyUploads(String keycloakId, MaterialStatus status, Pageable pageable) {
+    public PageResponse<MyUploadsResponseDto> getMyUploads(String keycloakId, MaterialStatus status, Pageable pageable) {
         Page<Material> materialsPage = (status == null)
                 ? materialRepository.findAllByUploader_KeycloakId(keycloakId, pageable)
                 : materialRepository.findAllByUploader_KeycloakIdAndStatus(keycloakId, status, pageable);
 
-        Page<MaterialResponseDto> mappedPage = materialsPage.map(material -> {
+        Page<MyUploadsResponseDto> mappedPage = materialsPage.map(material -> {
             boolean isLiked = likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
             boolean isFavorite = userRepository.existsFavorite(keycloakId, material.getId());
             String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-            return MaterialResponseDto.fromEntity(
+            return MyUploadsResponseDto.fromEntity(
                     material,
                     isLiked,
                     isFavorite,
