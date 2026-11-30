@@ -77,7 +77,7 @@ public class MaterialService {
 
         Material savedMaterial = materialRepository.save(material);
 
-        return MaterialResponseDto.fromEntity(savedMaterial, false, avatar);
+        return MaterialResponseDto.fromEntity(savedMaterial, false, false, avatar);
     }
 
     @Transactional(readOnly = true)
@@ -91,10 +91,11 @@ public class MaterialService {
                 .map(material -> {
                     boolean isLiked = keycloakId != null &&
                             likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+                    boolean isFavorite = keycloakId != null && userRepository.existsFavorite(keycloakId, material.getId());
 
                     String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
 
-                    return MaterialResponseDto.fromEntity(material, isLiked, avatar);
+                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
                 })
                 .toList();
     }
@@ -114,8 +115,9 @@ public class MaterialService {
                 .map(material -> {
                     boolean isLiked = keycloakId != null &&
                             likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+                    boolean isFavorite = keycloakId != null && userRepository.existsFavorite(keycloakId, material.getId());
                     String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-                    return MaterialResponseDto.fromEntity(material, isLiked, avatar);
+                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
                 });
 
         return PageResponse.from(result);
@@ -130,8 +132,9 @@ public class MaterialService {
                 .map(material -> {
                     boolean isLiked = userId != null &&
                             likeRepository.existsByUser_KeycloakIdAndMaterial_Id(userId, material.getId());
+                    boolean isFavorite = userId != null && userRepository.existsFavorite(userId, material.getId());
                     String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-                    return MaterialResponseDto.fromEntity(material, isLiked, avatar);
+                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
                 })
                 .toList();
     }
@@ -148,6 +151,8 @@ public class MaterialService {
 
         boolean isLiked = keycloakId != null &&
                 likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, id);
+        boolean isFavorite = keycloakId != null &&
+                userRepository.existsFavorite(keycloakId, material.getId());
 
         Set<String> tagNames = material.getTags() != null
                 ? material.getTags().stream()
@@ -165,6 +170,7 @@ public class MaterialService {
                 material.getSubject().getName(),
                 material.getLikesCount(),
                 isLiked,
+                isFavorite,
                 tagNames,
                 material.getCreatedAt()
         );
