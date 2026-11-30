@@ -1,16 +1,13 @@
 package chemilabi.trade.notebase_backend.service;
 
 import chemilabi.trade.notebase_backend.aws.S3Service;
-import chemilabi.trade.notebase_backend.dto.MaterialResponseDto;
-import chemilabi.trade.notebase_backend.dto.PageResponse;
-import chemilabi.trade.notebase_backend.dto.UserSummaryDto;
+import chemilabi.trade.notebase_backend.dto.*;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.Material;
 import chemilabi.trade.notebase_backend.model.MaterialTag;
 import chemilabi.trade.notebase_backend.model.Subject;
 import chemilabi.trade.notebase_backend.model.User;
-import chemilabi.trade.notebase_backend.dto.MaterialCreateDto;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.repository.*;
@@ -174,5 +171,40 @@ public class MaterialService {
                 tagNames,
                 material.getCreatedAt()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MaterialResponseDto> getMyUploads(String keycloakId, MaterialStatus status, Pageable pageable) {
+        Page<Material> materialsPage = (status == null)
+                ? materialRepository.findAllByUploader_KeycloakId(keycloakId, pageable)
+                : materialRepository.findAllByUploader_KeycloakIdAndStatus(keycloakId, status, pageable);
+
+        Page<MaterialResponseDto> mappedPage = materialsPage.map(material -> {
+            boolean isLiked = likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+            boolean isFavorite = userRepository.existsFavorite(keycloakId, material.getId());
+            String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
+            return MaterialResponseDto.fromEntity(
+                    material,
+                    isLiked,
+                    isFavorite,
+                    avatar
+            );
+        });
+        return PageResponse.from(mappedPage);
+    }
+
+    @Transactional(readOnly = true)
+    public MyUploadsStatsDto getMyUploadsStats(String keycloakId) {
+        Map<MaterialStatus, Long> counts = materialRepository
+                .countByUploaderKeycloakIdGroupByStatus(keycloakId)
+                .stream()
+                .collect(Collectors.toMap(MaterialRepository.MaterialStatusCount::getStatus, MaterialRepository.MaterialStatusCount::getCount));
+
+        long approved = counts.getOrDefault(MaterialStatus.APPROVED, 0L);
+        long pending = counts.getOrDefault(MaterialStatus.PENDING, 0L);
+        long rejected = counts.getOrDefault(MaterialStatus.REJECTED, 0L);
+        long total = approved + pending + rejected;
+
+        return new MyUploadsStatsDto(total, approved, pending, rejected);
     }
 }

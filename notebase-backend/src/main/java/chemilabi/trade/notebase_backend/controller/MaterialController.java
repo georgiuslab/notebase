@@ -1,11 +1,9 @@
 package chemilabi.trade.notebase_backend.controller;
 
 import chemilabi.trade.notebase_backend.aws.S3Service;
-import chemilabi.trade.notebase_backend.dto.MaterialCreateDto;
-import chemilabi.trade.notebase_backend.dto.MaterialResponseDto;
-import chemilabi.trade.notebase_backend.dto.PageResponse;
-import chemilabi.trade.notebase_backend.dto.PresignedUrlResponseDto;
+import chemilabi.trade.notebase_backend.dto.*;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
+import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.service.FavoriteService;
 import chemilabi.trade.notebase_backend.service.LikeService;
@@ -15,6 +13,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
@@ -117,6 +120,26 @@ public class MaterialController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/my-uploads")
+    public ResponseEntity<PageResponse<MaterialResponseDto>> getMyUploads(
+            Principal principal,
+            @RequestParam(required = false) MaterialStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt,desc") String sort
+    ) {
+        String[] sortParts = sort.split(",");
+        String sortField = sortParts[0];
+        Sort.Direction direction = (sortParts.length > 1 && "asc".equalsIgnoreCase(sortParts[1]))
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
+        String keycloakId = getKeycloakId(principal);
+        PageResponse<MaterialResponseDto> myUploads = materialService.getMyUploads(keycloakId, status, pageable);
+        return ResponseEntity.ok(myUploads);
+    }
+
     private String extractSafeEmail(Principal principal) {
         JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
         String email = jwtToken.getToken().getClaimAsString("email");
@@ -132,5 +155,11 @@ public class MaterialController {
         }
 
         return keycloakId;
+    }
+
+    @GetMapping("/my-uploads/stats")
+    public ResponseEntity<MyUploadsStatsDto> getMyUploadsStats(Principal principal) {
+        String keycloakId = getKeycloakId(principal);
+        return ResponseEntity.ok(materialService.getMyUploadsStats(keycloakId));
     }
 }

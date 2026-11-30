@@ -2,6 +2,8 @@ package chemilabi.trade.notebase_backend.repository;
 
 import chemilabi.trade.notebase_backend.model.Material;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -25,4 +27,20 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
     List<Material> findByStatusNot(MaterialStatus status);
 
     Optional<Material> findByIdAndStatusNot(Long id, MaterialStatus status);
+
+    Page<Material> findAllByUploader_KeycloakId(String keycloakId, Pageable pageable);
+
+    Page<Material> findAllByUploader_KeycloakIdAndStatus(String keycloakId, MaterialStatus status, Pageable pageable);
+
+    @Query("""
+        SELECT m.status AS status, COUNT(m) AS count
+        FROM Material m
+        WHERE m.uploader.keycloakId = :keycloakId
+        GROUP BY m.status
+    """)
+    List<MaterialStatusCount> countByUploaderKeycloakIdGroupByStatus(@Param("keycloakId") String keycloakId);
+    interface MaterialStatusCount {
+        MaterialStatus getStatus();
+        long getCount();
+    }
 }
