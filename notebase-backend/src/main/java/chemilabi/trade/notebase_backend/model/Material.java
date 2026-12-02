@@ -77,4 +77,8 @@ public class Material {
             this.status = MaterialStatus.PENDING;
         }
     }
+
+    @Builder.Default
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
 }

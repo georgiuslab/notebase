@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,8 +80,8 @@ public class MaterialService {
 
     @Transactional(readOnly = true)
     public List<MaterialResponseDto> getAllMaterials(String keycloakId) {
-        List<Material> allMaterials = materialRepository.findAll();
-        if (allMaterials.isEmpty()){
+        List<Material> allMaterials = materialRepository.findAllByIsDeletedFalse();
+        if (allMaterials.isEmpty()) {
             throw new ResourceNotFoundException("No material found");
         }
 
@@ -95,6 +96,25 @@ public class MaterialService {
                     return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
                 })
                 .toList();
+    }
+
+    @Transactional
+    public void deleteMaterial(Long materialId, JwtAuthenticationToken token) {
+        String currentUserId = token.getToken().getSubject();
+
+        Material material = materialRepository.findById(materialId)
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.isDeleted()) {
+            throw new ResourceNotFoundException("Material with ID " + materialId + " is already deleted");
+        }
+
+        if (!material.getUploader().getKeycloakId().equals(currentUserId)) {
+            throw new AccessDeniedException("You do not have permission to delete this material");
+        }
+
+        material.setDeleted(true);
+        materialRepository.save(material);
     }
 
     @Transactional(readOnly = true)
