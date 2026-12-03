@@ -37,6 +37,7 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
         SELECT m.status AS status, COUNT(m) AS count
         FROM Material m
         WHERE m.uploader.keycloakId = :keycloakId
+            AND m.isDeleted = false
         GROUP BY m.status
     """)
     List<MaterialStatusCount> countByUploaderKeycloakIdGroupByStatus(@Param("keycloakId") String keycloakId);

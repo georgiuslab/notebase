@@ -71,6 +71,7 @@ public class MaterialService {
                 .uploader(uploader)
                 .subject(subject)
                 .tags(managedTags)
+                .isDeleted(false)
                 .build();
 
         Material savedMaterial = materialRepository.save(material);
