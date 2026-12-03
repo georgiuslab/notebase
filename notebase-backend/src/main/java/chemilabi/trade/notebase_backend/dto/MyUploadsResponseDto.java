@@ -23,7 +23,8 @@ public record MyUploadsResponseDto(
         Set<String> tags,
         LocalDateTime createdAt,
         LocalDateTime reviewedAt,
-        String rejectionReason
+        String rejectionReason,
+        String rejectionComment
 ) {
     public static MyUploadsResponseDto fromEntity(Material material,
                                                  boolean isLikedByCurrentUser,
@@ -50,7 +51,8 @@ public record MyUploadsResponseDto(
                 tagNames,
                 material.getCreatedAt(),
                 material.getReviewedAt(),
-                material.getRejectionReason()
+                material.getRejectionReason() != null ? material.getRejectionReason().name() : null,
+                material.getRejectionComment()
         );
     }
 }

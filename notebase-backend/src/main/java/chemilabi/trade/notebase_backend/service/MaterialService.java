@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -209,6 +210,42 @@ public class MaterialService {
         long total = approved + pending + rejected;
 
         return new MyUploadsStatsDto(total, approved, pending, rejected);
+    }
+
+    @Transactional
+    public void approveMaterial(Long materialId, String moderatorId) {
+        Material material = getPendingMaterial(materialId);
+
+        material.setStatus(MaterialStatus.APPROVED);
+        material.setReviewedBy(getUser(moderatorId));
+        material.setReviewedAt(LocalDateTime.now());
+    }
+
+    @Transactional
+    public void rejectMaterial(Long materialId, String moderatorId, RejectMaterialRequest request) {
+        Material material = getPendingMaterial(materialId);
+
+        material.setStatus(MaterialStatus.REJECTED);
+        material.setReviewedBy(getUser(moderatorId));
+        material.setReviewedAt(LocalDateTime.now());
+        material.setRejectionReason(request.reason());
+        material.setRejectionComment(request.comment());
+    }
+
+    private Material getPendingMaterial(Long materialId) {
+        Material material = materialRepository.findById(materialId)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.getStatus() != MaterialStatus.PENDING) {
+            throw new IllegalArgumentException("Material with ID " + materialId + " has already been reviewed");
+        }
+        return material;
+    }
+
+    private User getUser(String keycloakId) {
+        return userRepository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId + " not found"));
     }
 
     private MaterialResponseDto toMaterialResponseDto(Material material, String keycloakId) {
