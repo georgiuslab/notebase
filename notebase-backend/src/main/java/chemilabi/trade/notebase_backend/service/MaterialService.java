@@ -15,10 +15,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -50,7 +52,7 @@ public class MaterialService {
         String keycloakId = token.getToken().getSubject();
 
         User uploader = userRepository.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId +  " not found"));
+                .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId + " not found"));
 
         Subject subject = subjectRepository.findById(dto.subjectId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subject with ID " + dto.subjectId() + " not found"));
@@ -70,6 +72,7 @@ public class MaterialService {
                 .uploader(uploader)
                 .subject(subject)
                 .tags(managedTags)
+                .isDeleted(false)
                 .build();
 
         Material savedMaterial = materialRepository.save(material);
@@ -79,22 +82,33 @@ public class MaterialService {
 
     @Transactional(readOnly = true)
     public List<MaterialResponseDto> getAllMaterials(String keycloakId) {
-        List<Material> allMaterials = materialRepository.findAll();
-        if (allMaterials.isEmpty()){
+        List<Material> allMaterials = materialRepository.findAllByIsDeletedFalse();
+        if (allMaterials.isEmpty()) {
             throw new ResourceNotFoundException("No material found");
         }
 
         return allMaterials.stream()
-                .map(material -> {
-                    boolean isLiked = keycloakId != null &&
-                            likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
-                    boolean isFavorite = keycloakId != null && userRepository.existsFavorite(keycloakId, material.getId());
-
-                    String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-
-                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
-                })
+                .map(material -> toMaterialResponseDto(material, keycloakId))
                 .toList();
+    }
+
+    @Transactional
+    public void deleteMaterial(Long materialId, JwtAuthenticationToken token) {
+        String currentUserId = token.getToken().getSubject();
+
+        Material material = materialRepository.findById(materialId)
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.isDeleted()) {
+            throw new ResourceNotFoundException("Material with ID " + materialId + " is already deleted");
+        }
+
+        if (!material.getUploader().getKeycloakId().equals(currentUserId)) {
+            throw new AccessDeniedException("You do not have permission to delete this material");
+        }
+
+        material.setDeleted(true);
+        materialRepository.save(material);
     }
 
     @Transactional(readOnly = true)
@@ -103,19 +117,14 @@ public class MaterialService {
                                                     String keycloakId) {
         Pageable pageable = PageRequest.of(page, size, sort.toSort());
 
-        Specification<Material> spec = MaterialSpecifications.isApproved()
+        Specification<Material> spec = MaterialSpecifications.isNotDeleted()
+                .and(MaterialSpecifications.isApproved())
                 .and(MaterialSpecifications.matchesText(q))
                 .and(MaterialSpecifications.hasAnyTag(tags));
 
         Page<MaterialResponseDto> result = materialRepository
                 .findAll(spec, pageable)
-                .map(material -> {
-                    boolean isLiked = keycloakId != null &&
-                            likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
-                    boolean isFavorite = keycloakId != null && userRepository.existsFavorite(keycloakId, material.getId());
-                    String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
-                });
+                .map(material -> toMaterialResponseDto(material, keycloakId));
 
         return PageResponse.from(result);
     }
@@ -126,19 +135,14 @@ public class MaterialService {
                 .orElseThrow(() -> new UserNotFoundException("User with ID " + userId + " not found"));
 
         return user.getFavorites().stream()
-                .map(material -> {
-                    boolean isLiked = userId != null &&
-                            likeRepository.existsByUser_KeycloakIdAndMaterial_Id(userId, material.getId());
-                    boolean isFavorite = userId != null && userRepository.existsFavorite(userId, material.getId());
-                    String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
-                })
+                .filter(material -> !material.isDeleted())
+                .map(material -> toMaterialResponseDto(material, userId))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public MaterialResponseDto getMaterial(Long id, String keycloakId) {
-        Material material = materialRepository.findByIdAndStatusNot(id, MaterialStatus.PENDING)
+        Material material = materialRepository.findByIdAndIsDeletedFalseAndStatusNot(id, MaterialStatus.PENDING)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Material with ID " + id + " not found or is awaiting approval")
                 );
@@ -176,8 +180,8 @@ public class MaterialService {
     @Transactional(readOnly = true)
     public PageResponse<MyUploadsResponseDto> getMyUploads(String keycloakId, MaterialStatus status, Pageable pageable) {
         Page<Material> materialsPage = (status == null)
-                ? materialRepository.findAllByUploader_KeycloakId(keycloakId, pageable)
-                : materialRepository.findAllByUploader_KeycloakIdAndStatus(keycloakId, status, pageable);
+                ? materialRepository.findAllByUploader_KeycloakIdAndIsDeletedFalse(keycloakId, pageable)
+                : materialRepository.findAllByUploader_KeycloakIdAndStatusAndIsDeletedFalse(keycloakId, status, pageable);
 
         Page<MyUploadsResponseDto> mappedPage = materialsPage.map(material -> {
             boolean isLiked = likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
@@ -206,5 +210,50 @@ public class MaterialService {
         long total = approved + pending + rejected;
 
         return new MyUploadsStatsDto(total, approved, pending, rejected);
+    }
+
+    @Transactional
+    public void approveMaterial(Long materialId, String moderatorId) {
+        Material material = getPendingMaterial(materialId);
+
+        material.setStatus(MaterialStatus.APPROVED);
+        material.setReviewedBy(getUser(moderatorId));
+        material.setReviewedAt(LocalDateTime.now());
+    }
+
+    @Transactional
+    public void rejectMaterial(Long materialId, String moderatorId, RejectMaterialRequest request) {
+        Material material = getPendingMaterial(materialId);
+
+        material.setStatus(MaterialStatus.REJECTED);
+        material.setReviewedBy(getUser(moderatorId));
+        material.setReviewedAt(LocalDateTime.now());
+        material.setRejectionReason(request.reason());
+        material.setRejectionComment(request.comment());
+    }
+
+    private Material getPendingMaterial(Long materialId) {
+        Material material = materialRepository.findById(materialId)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.getStatus() != MaterialStatus.PENDING) {
+            throw new IllegalArgumentException("Material with ID " + materialId + " has already been reviewed");
+        }
+        return material;
+    }
+
+    private User getUser(String keycloakId) {
+        return userRepository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId + " not found"));
+    }
+
+    private MaterialResponseDto toMaterialResponseDto(Material material, String keycloakId) {
+        boolean isLiked = keycloakId != null &&
+                likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+        boolean isFavorite = keycloakId != null &&
+                userRepository.existsFavorite(keycloakId, material.getId());
+        String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
+        return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
     }
 }

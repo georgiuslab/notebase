@@ -24,18 +24,20 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
             "where m.id = :id and m.likesCount > 0")
     void decrementLikes(@Param("id") Long id);
 
-    List<Material> findByStatusNot(MaterialStatus status);
+    Optional<Material> findByIdAndIsDeletedFalseAndStatusNot(Long id, MaterialStatus status);
 
-    Optional<Material> findByIdAndStatusNot(Long id, MaterialStatus status);
+    List<Material> findAllByIsDeletedFalse();
 
-    Page<Material> findAllByUploader_KeycloakId(String keycloakId, Pageable pageable);
+    Page<Material> findAllByUploader_KeycloakIdAndIsDeletedFalse(String keycloakId, Pageable pageable);
 
-    Page<Material> findAllByUploader_KeycloakIdAndStatus(String keycloakId, MaterialStatus status, Pageable pageable);
+    Page<Material> findAllByUploader_KeycloakIdAndStatusAndIsDeletedFalse(
+            String keycloakId, MaterialStatus status, Pageable pageable);
 
     @Query("""
         SELECT m.status AS status, COUNT(m) AS count
         FROM Material m
         WHERE m.uploader.keycloakId = :keycloakId
+            AND m.isDeleted = false
         GROUP BY m.status
     """)
     List<MaterialStatusCount> countByUploaderKeycloakIdGroupByStatus(@Param("keycloakId") String keycloakId);

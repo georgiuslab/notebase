@@ -118,6 +118,14 @@ public class MaterialController {
         return ResponseEntity.ok().build();
     }
 
+    @Operation(summary = "საკუთარი მასალის წაშლა", description = "მომხმარებელს შეუძლია წაშალოს მხოლოდ მის მიერ ატვირთული მასალა")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMaterial(@PathVariable Long id, Principal principal) {
+        JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
+        materialService.deleteMaterial(id, jwtToken);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/my-uploads")
     public ResponseEntity<PageResponse<MyUploadsResponseDto>> getMyUploads(
             Principal principal,
