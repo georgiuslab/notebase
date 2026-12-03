@@ -44,6 +44,10 @@ public final class MaterialSpecifications {
                 cb.equal(root.get("status"), MaterialStatus.APPROVED);
     }
 
+    public static Specification<Material> isNotDeleted() {
+        return (root, query, cb) -> cb.isFalse(root.get("isDeleted"));
+    }
+
     private static String escapeLike(String s) {
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
