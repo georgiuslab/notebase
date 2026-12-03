@@ -2,6 +2,7 @@ package chemilabi.trade.notebase_backend.dto;
 
 import chemilabi.trade.notebase_backend.model.Material;
 import chemilabi.trade.notebase_backend.model.MaterialTag;
+import chemilabi.trade.notebase_backend.repository.LikeRepository;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -16,10 +17,17 @@ public record MaterialResponseDto(
         String status,
         UserSummaryDto uploader,
         String subjectName,
+        int likesCount,
+        boolean isLikedByCurrentUser,
+        boolean isMyFavorite,
         Set<String> tags,
         LocalDateTime createdAt
 ) {
-    public static MaterialResponseDto fromEntity(Material material) {
+    public static MaterialResponseDto fromEntity(Material material,
+                                                 boolean isLikedByCurrentUser,
+                                                 boolean isMyFavorite,
+                                                 String avatar
+                                                 ) {
         Set<String> tagNames = material.getTags() != null
                 ? material.getTags().stream()
                 .map(MaterialTag::getName)
@@ -32,8 +40,11 @@ public record MaterialResponseDto(
                 material.getDescription(),
                 material.getFileUrl(),
                 material.getStatus().name(),
-                UserSummaryDto.fromEntity(material.getUploader()),
+                UserSummaryDto.fromEntity(material.getUploader(), avatar),
                 material.getSubject().getName(),
+                material.getLikesCount(),
+                isLikedByCurrentUser,
+                isMyFavorite,
                 tagNames,
                 material.getCreatedAt()
         );

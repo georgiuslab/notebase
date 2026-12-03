@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.model;
 
+import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -30,11 +31,15 @@ public class User {
     @Column(name = "last_name")
     private String lastName;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "role", length = 50)
-    private String role;
+    private AppRole role;
 
     @Column(name = "is_deleted")
     private Boolean isDeleted = false;
+
+    @Column(name = "avatar")
+    private String avatar;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
