@@ -30,6 +30,7 @@ public class Material {
     @Column(name = "file_url", nullable = false, length = 500)
     private String fileUrl;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MaterialStatus status;
 
