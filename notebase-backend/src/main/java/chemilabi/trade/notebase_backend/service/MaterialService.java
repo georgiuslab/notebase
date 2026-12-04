@@ -9,6 +9,7 @@ import chemilabi.trade.notebase_backend.model.MaterialTag;
 import chemilabi.trade.notebase_backend.model.Subject;
 import chemilabi.trade.notebase_backend.model.User;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
+import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.repository.*;
 import org.springframework.data.domain.Page;
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -209,6 +211,44 @@ public class MaterialService {
         long total = approved + pending + rejected;
 
         return new MyUploadsStatsDto(total, approved, pending, rejected);
+    }
+
+    @Transactional
+    public void approveMaterial(Long materialId, String moderatorId) {
+        Material material = materialRepository.findById(materialId)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.getStatus() != MaterialStatus.PENDING) {
+            throw new IllegalArgumentException("Material with ID " + materialId + " has already been reviewed");
+        }
+
+        User user = userRepository.findByKeycloakId(moderatorId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User with ID " + moderatorId + " not found"));
+
+        material.setStatus(MaterialStatus.APPROVED);
+        material.setReviewedBy(user);
+        material.setReviewedAt(LocalDateTime.now());
+    }
+
+    @Transactional
+    public void rejectMaterial(Long materialId, String moderatorId, RejectMaterialRequest request) {
+        Material material = materialRepository.findById(materialId)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + materialId + " not found"));
+
+        if (material.getStatus() != MaterialStatus.PENDING) {
+            throw new IllegalArgumentException("Material with ID " + materialId + " has already been reviewed");
+        }
+
+        User user = userRepository.findByKeycloakId(moderatorId)
+                        .orElseThrow(() -> new ResourceNotFoundException("User with ID " + moderatorId + " not found"));
+
+        material.setStatus(MaterialStatus.REJECTED);
+        material.setReviewedBy(user);
+        material.setReviewedAt(LocalDateTime.now());
+        material.setRejectionReason(request.reason());
+        material.setRejectionComment(request.comment());
     }
 
     private MaterialResponseDto toMaterialResponseDto(Material material, String keycloakId) {
