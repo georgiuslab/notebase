@@ -28,6 +28,8 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
 
     List<Material> findAllByIsDeletedFalse();
 
+    List<Material> findAllByStatusAndIsDeletedFalse(MaterialStatus status);
+
     Page<Material> findAllByUploader_KeycloakIdAndIsDeletedFalse(String keycloakId, Pageable pageable);
 
     Page<Material> findAllByUploader_KeycloakIdAndStatusAndIsDeletedFalse(
