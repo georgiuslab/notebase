@@ -118,34 +118,6 @@ public class MaterialController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "საკუთარი მასალის წაშლა", description = "მომხმარებელს შეუძლია წაშალოს მხოლოდ მის მიერ ატვირთული მასალა")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteMaterial(@PathVariable Long id, Principal principal) {
-        JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
-        materialService.deleteMaterial(id, jwtToken);
-        return ResponseEntity.ok().build();
-    }
-
-    @GetMapping("/my-uploads")
-    public ResponseEntity<PageResponse<MyUploadsResponseDto>> getMyUploads(
-            Principal principal,
-            @RequestParam(required = false) MaterialStatus status,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "createdAt,desc") String sort
-    ) {
-        String[] sortParts = sort.split(",");
-        String sortField = sortParts[0];
-        Sort.Direction direction = (sortParts.length > 1 && "asc".equalsIgnoreCase(sortParts[1]))
-                ? Sort.Direction.ASC
-                : Sort.Direction.DESC;
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
-        String keycloakId = getKeycloakId(principal);
-        PageResponse<MyUploadsResponseDto> myUploads = materialService.getMyUploads(keycloakId, status, pageable);
-        return ResponseEntity.ok(myUploads);
-    }
-
     private String extractSafeEmail(Principal principal) {
         JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
         String email = jwtToken.getToken().getClaimAsString("email");
@@ -161,11 +133,5 @@ public class MaterialController {
         }
 
         return keycloakId;
-    }
-
-    @GetMapping("/my-uploads/stats")
-    public ResponseEntity<MyUploadsStatsDto> getMyUploadsStats(Principal principal) {
-        String keycloakId = getKeycloakId(principal);
-        return ResponseEntity.ok(materialService.getMyUploadsStats(keycloakId));
     }
 }
