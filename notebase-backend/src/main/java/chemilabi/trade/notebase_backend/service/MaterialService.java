@@ -11,6 +11,7 @@ import chemilabi.trade.notebase_backend.model.User;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
 import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
+import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.repository.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -258,5 +259,55 @@ public class MaterialService {
                 userRepository.existsFavorite(keycloakId, material.getId());
         String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
         return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MaterialResponseDto> getPendingMaterials(String keycloakId) {
+        List<Material> pendingMaterials = materialRepository
+                .findAllByStatusAndIsDeletedFalse(MaterialStatus.PENDING);
+
+        return pendingMaterials.stream()
+                .map(material -> {
+                    boolean isLiked = keycloakId != null &&
+                            likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+                    boolean isFavorite = keycloakId != null &&
+                            userRepository.existsFavorite(keycloakId, material.getId());
+
+                    String avatarKey = material.getUploader().getAvatar();
+                    String avatar = (avatarKey != null && !avatarKey.isBlank())
+                            ? s3Service.generatePresignedDownloadUrl(avatarKey)
+                            : null;
+
+                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ModerationMaterialDetailDto getPendingMaterialById(Long id, String keycloakId) {
+        Material material = materialRepository.findById(id)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + id + " not found"));
+
+        if (material.getStatus() != MaterialStatus.PENDING) {
+            throw new ResourceNotFoundException("Pending material with ID " + id + " not found");
+        }
+
+        boolean isLiked = keycloakId != null &&
+                likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+        boolean isFavorite = keycloakId != null &&
+                userRepository.existsFavorite(keycloakId, material.getId());
+
+        String avatarKey = material.getUploader().getAvatar();
+        String avatar = (avatarKey != null && !avatarKey.isBlank())
+                ? s3Service.generatePresignedDownloadUrl(avatarKey)
+                : null;
+
+        String downloadUrl = (material.getFileUrl() != null && !material.getFileUrl().isBlank())
+                ? s3Service.generatePresignedDownloadUrl(material.getFileUrl())
+                : null;
+
+        MaterialResponseDto materialDto = MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+        return new ModerationMaterialDetailDto(materialDto, downloadUrl);
     }
 }
