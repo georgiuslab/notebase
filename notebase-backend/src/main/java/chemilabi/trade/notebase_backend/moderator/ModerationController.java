@@ -44,7 +44,8 @@ public class ModerationController {
         materialService.rejectMaterial(id, jwt.getSubject(), request);
         return ResponseEntity.ok().build();
     }
-
+    @Operation(summary = "Rejection Reasons List",
+            description = "აბრუნებს მასალის უარყოფის მიზეზების სიას")
     @GetMapping("/rejection-reasons")
     public ResponseEntity<List<RejectionReasonDto>> getRejectionReasons() {
         List<RejectionReasonDto> rejectionReasons = Arrays.stream(RejectionReason.values())
