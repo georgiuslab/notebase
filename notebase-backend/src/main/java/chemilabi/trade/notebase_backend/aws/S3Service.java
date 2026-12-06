@@ -1,6 +1,7 @@
 package chemilabi.trade.notebase_backend.aws;
 
 import chemilabi.trade.notebase_backend.dto.PresignedUrlResponseDto;
+import chemilabi.trade.notebase_backend.moderator.dto.FileMeta;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -222,5 +224,19 @@ public class S3Service {
 
         PresignedGetObjectRequest presignedRequest = s3Presigner.presignGetObject(presignRequest);
         return presignedRequest.url().toString();
+    }
+
+    public FileMeta getFileMeta(String key) {
+        long sizeBytes = s3Client.headObject(HeadObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .build()).contentLength();
+
+        int dotIndex = key.lastIndexOf('.');
+        String format = (dotIndex > 0 && dotIndex < key.length() - 1)
+                ? key.substring(dotIndex + 1).toLowerCase(Locale.ROOT)
+                : "";
+
+        return new FileMeta(sizeBytes, format);
     }
 }
