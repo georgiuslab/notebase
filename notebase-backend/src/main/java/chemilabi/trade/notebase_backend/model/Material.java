@@ -1,6 +1,7 @@
 package chemilabi.trade.notebase_backend.model;
 
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
+import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -29,6 +30,7 @@ public class Material {
     @Column(name = "file_url", nullable = false, length = 500)
     private String fileUrl;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MaterialStatus status;
 
@@ -58,11 +60,15 @@ public class Material {
     @JoinColumn(name = "reviewed_by", referencedColumnName = "keycloak_id")
     private User reviewedBy;
 
-    @Column(name = "reviewed_at", updatable = false)
+    @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
-    @Column(columnDefinition = "TEXT")
-    private String rejectionReason;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rejection_reason")
+    private RejectionReason rejectionReason;
+
+    @Column(name = "rejection_comment", columnDefinition = "TEXT")
+    private String rejectionComment;
 
     @OneToMany(mappedBy = "material", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Like> likes = new HashSet<>();

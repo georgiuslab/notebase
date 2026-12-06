@@ -123,7 +123,7 @@ public class MaterialController {
     public ResponseEntity<Void> deleteMaterial(@PathVariable Long id, Principal principal) {
         JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
         materialService.deleteMaterial(id, jwtToken);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/my-uploads")
