@@ -1,8 +1,10 @@
 package chemilabi.trade.notebase_backend.moderator;
 
+import chemilabi.trade.notebase_backend.dto.MaterialResponseDto;
 import chemilabi.trade.notebase_backend.dto.RejectMaterialRequest;
 import chemilabi.trade.notebase_backend.dto.RejectionReasonDto;
 import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
+import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.service.MaterialService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -49,5 +51,22 @@ public class ModerationController {
                 .map(RejectionReasonDto::from)
                 .toList();
         return ResponseEntity.ok(rejectionReasons);
+    }
+
+    @Operation(summary = "PENDING მასალების სია",
+            description = "აბრუნებს მოდერაციის რიგში მყოფ PENDING სტატუსის მასალებს")
+    @GetMapping("/pending")
+    public ResponseEntity<List<MaterialResponseDto>> getPendingMaterials(@AuthenticationPrincipal Jwt jwt) {
+        String keycloakId = jwt != null ? jwt.getSubject() : null;
+        return ResponseEntity.ok(materialService.getPendingMaterials(keycloakId));
+    }
+
+    @Operation(summary = "PENDING მასალის სრული ნახვა",
+            description = "აბრუნებს კონკრეტული PENDING მასალის დეტალებს და S3 გადმოწერის ბმულს")
+    @GetMapping("/{id}")
+    public ResponseEntity<ModerationMaterialDetailDto> getPendingMaterialById(@PathVariable Long id,
+                                                                              @AuthenticationPrincipal Jwt jwt) {
+        String keycloakId = jwt != null ? jwt.getSubject() : null;
+        return ResponseEntity.ok(materialService.getPendingMaterialById(id, keycloakId));
     }
 }
