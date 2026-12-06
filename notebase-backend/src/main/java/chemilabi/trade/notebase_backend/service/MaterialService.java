@@ -4,14 +4,13 @@ import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.*;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
-import chemilabi.trade.notebase_backend.model.Material;
-import chemilabi.trade.notebase_backend.model.MaterialTag;
-import chemilabi.trade.notebase_backend.model.Subject;
-import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.*;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
+import chemilabi.trade.notebase_backend.moderator.dto.FileMeta;
 import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.moderator.ModerationController;
+import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
 import chemilabi.trade.notebase_backend.repository.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -262,23 +261,29 @@ public class MaterialService {
     }
 
     @Transactional(readOnly = true)
-    public List<MaterialResponseDto> getPendingMaterials(String keycloakId) {
+    public List<PendingMaterialsDto> getPendingMaterials(String keycloakId) {
         List<Material> pendingMaterials = materialRepository
                 .findAllByStatusAndIsDeletedFalse(MaterialStatus.PENDING);
 
         return pendingMaterials.stream()
                 .map(material -> {
-                    boolean isLiked = keycloakId != null &&
-                            likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
-                    boolean isFavorite = keycloakId != null &&
-                            userRepository.existsFavorite(keycloakId, material.getId());
 
                     String avatarKey = material.getUploader().getAvatar();
                     String avatar = (avatarKey != null && !avatarKey.isBlank())
                             ? s3Service.generatePresignedDownloadUrl(avatarKey)
                             : null;
 
-                    return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+                    FileMeta fileMeta = s3Service.getFileMeta(material.getFileUrl());
+
+                    return new PendingMaterialsDto(
+                            material.getId(),
+                            material.getTitle(),
+                            material.getStatus().name(),
+                            UserSummaryDto.fromEntity(material.getUploader(), avatar),
+                            material.getSubject().getName(),
+                            material.getCreatedAt(),
+                            fileMeta
+                    );
                 })
                 .toList();
     }
@@ -293,21 +298,35 @@ public class MaterialService {
             throw new ResourceNotFoundException("Pending material with ID " + id + " not found");
         }
 
-        boolean isLiked = keycloakId != null &&
-                likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
-        boolean isFavorite = keycloakId != null &&
-                userRepository.existsFavorite(keycloakId, material.getId());
-
         String avatarKey = material.getUploader().getAvatar();
         String avatar = (avatarKey != null && !avatarKey.isBlank())
                 ? s3Service.generatePresignedDownloadUrl(avatarKey)
                 : null;
 
+        User user = material.getUploader();
+
         String downloadUrl = (material.getFileUrl() != null && !material.getFileUrl().isBlank())
                 ? s3Service.generatePresignedDownloadUrl(material.getFileUrl())
                 : null;
 
-        MaterialResponseDto materialDto = MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
-        return new ModerationMaterialDetailDto(materialDto, downloadUrl);
+        Faculty faculty = subjectRepository.findFacultyBySubjectId(material.getSubject().getId())
+                .orElseThrow(() -> new ResourceNotFoundException
+                        ("Faculty with ID " + material.getSubject().getId() + " not found"));
+
+        Set<String> tags = material.getTags().stream()
+                .map(MaterialTag::getName).collect(Collectors.toSet());
+
+        return new ModerationMaterialDetailDto(
+                material.getId(),
+                material.getTitle(),
+                material.getDescription(),
+                material.getStatus().name(),
+                UserSummaryDto.fromEntity(user, avatar),
+                material.getSubject().getName(),
+                faculty.getName(),
+                tags,
+                material.getCreatedAt(),
+                downloadUrl
+        );
     }
 }
