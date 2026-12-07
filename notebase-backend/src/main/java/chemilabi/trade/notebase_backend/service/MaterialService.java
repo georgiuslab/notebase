@@ -134,10 +134,21 @@ public class MaterialService {
 
     @Transactional(readOnly = true)
     public MaterialResponseDto getMaterial(Long id, String keycloakId) {
-        Material material = materialRepository.findByIdAndIsDeletedFalseAndStatusNot(id, MaterialStatus.PENDING)
+        Material material = materialRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Material with ID " + id + " not found or is awaiting approval")
-                );
+                        "Material with ID " + id + " not found"));
+
+        boolean isOwner = keycloakId != null
+                && material.getUploader() != null
+                && keycloakId.equals(material.getUploader().getKeycloakId());
+
+        boolean isApproved = material.getStatus() == MaterialStatus.APPROVED;
+
+        if (!isApproved && !isOwner) {
+            throw new ResourceNotFoundException(
+                    "Material with ID " + id + " not found or is awaiting approval");
+        }
+
         String downloadUrl = s3Service.generatePresignedDownloadUrl(material.getFileUrl());
 
         String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());

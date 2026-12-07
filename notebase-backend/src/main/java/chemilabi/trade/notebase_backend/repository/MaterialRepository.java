@@ -15,6 +15,8 @@ import java.util.Optional;
 
 public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpecificationExecutor<Material> {
 
+    Optional<Material> findByIdAndIsDeletedFalse(Long id);
+
     @Modifying(clearAutomatically = true)
     @Query("update Material m set m.likesCount = m.likesCount + 1 where m.id = :id")
     void incrementLikes(@Param("id") Long id);
