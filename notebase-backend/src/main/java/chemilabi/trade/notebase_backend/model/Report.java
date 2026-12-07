@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.model;
 
+import chemilabi.trade.notebase_backend.model.enums.ReportReason;
 import chemilabi.trade.notebase_backend.model.enums.ReportStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -27,9 +28,14 @@ public class Report {
     @JoinColumn(name = "user_id", referencedColumnName = "keycloak_id", nullable = false)
     private User user;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
-    private String reason;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReportReason reason;
 
+    @Column(columnDefinition = "TEXT")
+    private String details;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private ReportStatus status;
 

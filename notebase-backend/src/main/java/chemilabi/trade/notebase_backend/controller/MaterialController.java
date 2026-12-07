@@ -4,23 +4,26 @@ import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.*;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
+import chemilabi.trade.notebase_backend.model.enums.ReportReason;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.service.FavoriteService;
 import chemilabi.trade.notebase_backend.service.LikeService;
 import chemilabi.trade.notebase_backend.service.MaterialService;
 import io.swagger.v3.oas.annotations.Operation;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -115,6 +118,23 @@ public class MaterialController {
                                                Principal principal) {
         String keycloakId = getKeycloakId(principal);
         favoriteService.toggleFavorites(keycloakId, materialId);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/report-reasons")
+    public ResponseEntity<List<ReportReasonDto>> getReportReasons() {
+        List<ReportReasonDto> reasons = Arrays.stream(ReportReason.values())
+                .map(ReportReasonDto::from)
+                .toList();
+        return ResponseEntity.ok(reasons);
+    }
+
+    @PostMapping("/{id}/report")
+    public ResponseEntity<Void> reportMaterial(@NotNull @PathVariable Long id,
+                                               @Valid @RequestBody ReportRequestDto reportRequest,
+                                               Principal principal) {
+        String keycloakId = getKeycloakId(principal);
+        materialService.reportMaterial(id, reportRequest, keycloakId);
         return ResponseEntity.ok().build();
     }
 
