@@ -12,6 +12,9 @@ import chemilabi.trade.notebase_backend.model.enums.SortOption;
 import chemilabi.trade.notebase_backend.moderator.ModerationController;
 import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
 import chemilabi.trade.notebase_backend.repository.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +29,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@AllArgsConstructor
 public class MaterialService {
     private final MaterialRepository materialRepository;
     private final SubjectRepository subjectRepository;
@@ -33,20 +37,7 @@ public class MaterialService {
     private final MaterialTagRepository materialTagRepository;
     private final S3Service s3Service;
     private final LikeRepository likeRepository;
-
-    public MaterialService(MaterialRepository materialRepository,
-                           SubjectRepository subjectRepository,
-                           UserRepository userRepository,
-                           MaterialTagRepository materialTagRepository,
-                           S3Service s3Service,
-                           LikeRepository likeRepository) {
-        this.materialRepository = materialRepository;
-        this.subjectRepository = subjectRepository;
-        this.userRepository = userRepository;
-        this.materialTagRepository = materialTagRepository;
-        this.s3Service = s3Service;
-        this.likeRepository = likeRepository;
-    }
+    private final ReportRepository reportRepository;
 
     @Transactional
     public MaterialResponseDto saveMaterial(JwtAuthenticationToken token, MaterialCreateDto dto) {
@@ -328,5 +319,21 @@ public class MaterialService {
                 material.getCreatedAt(),
                 downloadUrl
         );
+    }
+
+    @Transactional
+    public void reportMaterial(@NotNull Long id, @Valid ReportRequestDto reportRequest, String keycloakId) {
+        Report report =  new Report();
+        Material material = materialRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + id + " not found"));
+        User user = userRepository.findByKeycloakId(keycloakId).orElseThrow(
+                () -> new UserNotFoundException("User with ID " + keycloakId + " not found")
+        );
+        report.setMaterial(material);
+        report.setUser(user);
+        report.setReason(reportRequest.reportReason());
+        report.setDetails(reportRequest.details());
+
+        reportRepository.save(report);
     }
 }

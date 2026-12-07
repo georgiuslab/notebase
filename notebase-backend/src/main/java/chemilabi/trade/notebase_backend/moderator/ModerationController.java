@@ -1,6 +1,5 @@
 package chemilabi.trade.notebase_backend.moderator;
 
-import chemilabi.trade.notebase_backend.dto.MaterialResponseDto;
 import chemilabi.trade.notebase_backend.dto.RejectMaterialRequest;
 import chemilabi.trade.notebase_backend.dto.RejectionReasonDto;
 import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
