@@ -9,7 +9,6 @@ import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
 import chemilabi.trade.notebase_backend.moderator.dto.FileMeta;
 import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
-import chemilabi.trade.notebase_backend.moderator.ModerationController;
 import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
 import chemilabi.trade.notebase_backend.repository.*;
 import jakarta.validation.Valid;
@@ -20,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -95,7 +95,12 @@ public class MaterialService {
             throw new ResourceNotFoundException("Material with ID " + materialId + " is already deleted");
         }
 
-        if (!material.getUploader().getKeycloakId().equals(currentUserId)) {
+        boolean isOwner = material.getUploader() != null
+                && Objects.equals(currentUserId, material.getUploader().getKeycloakId());
+
+        boolean isPrivileged = hasAnyRole(token);
+
+        if (!isOwner && !isPrivileged) {
             throw new AccessDeniedException("You do not have permission to delete this material");
         }
 
@@ -253,15 +258,6 @@ public class MaterialService {
         material.setRejectionComment(request.comment());
     }
 
-    private MaterialResponseDto toMaterialResponseDto(Material material, String keycloakId) {
-        boolean isLiked = keycloakId != null &&
-                likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
-        boolean isFavorite = keycloakId != null &&
-                userRepository.existsFavorite(keycloakId, material.getId());
-        String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-        return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
-    }
-
     @Transactional(readOnly = true)
     public List<PendingMaterialsDto> getPendingMaterials(String keycloakId) {
         List<Material> pendingMaterials = materialRepository
@@ -346,5 +342,26 @@ public class MaterialService {
         report.setDetails(reportRequest.details());
 
         reportRepository.save(report);
+    }
+
+    //HELPER METHODS//
+    //------------------------------------------------------------------------------------------------//
+    private MaterialResponseDto toMaterialResponseDto(Material material, String keycloakId) {
+        boolean isLiked = keycloakId != null &&
+                likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
+        boolean isFavorite = keycloakId != null &&
+                userRepository.existsFavorite(keycloakId, material.getId());
+        String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
+        return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+    }
+
+    private boolean hasAnyRole(JwtAuthenticationToken token) {
+        if (token == null) {
+            return false;
+        }
+        Set<String> allowedRoles = Set.of(new String[]{"ADMIN", "MODERATOR"});
+        return token.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(allowedRoles::contains);
     }
 }

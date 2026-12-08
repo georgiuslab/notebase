@@ -8,13 +8,16 @@ import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
 import chemilabi.trade.notebase_backend.service.MaterialService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.Arrays;
 import java.util.List;
 
@@ -69,5 +72,15 @@ public class ModerationController {
                                                                               @AuthenticationPrincipal Jwt jwt) {
         String keycloakId = jwt != null ? jwt.getSubject() : null;
         return ResponseEntity.ok(materialService.getPendingMaterialById(id, keycloakId));
+    }
+
+    @Operation(summary = "აღნიშნულ ენდფოინთზე წვდომა აქვს სამივე დონის მომხმარებელს, თუმცა იუზერი შლის მხოლოდ საკუთარ" +
+            "მასალას, ხოლო ადმინი და მოდერატორი ნებისმიერი მომხმარებლისას")
+    @PreAuthorize("hasAnyRole('USER', 'MODERATOR', 'ADMIN')")
+    @DeleteMapping("/{id}/remove")
+    public ResponseEntity<Void> deleteMaterial(@PathVariable Long id, Principal principal) {
+        JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
+        materialService.deleteMaterial(id, jwtToken);
+        return ResponseEntity.ok().build();
     }
 }

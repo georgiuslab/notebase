@@ -9,7 +9,8 @@ public record UserSummaryDto(
         String firstName,
         String lastName,
         String email,
-        String avatar
+        String avatar,
+        String role
 ) {
     public static UserSummaryDto fromEntity(User user, String avatar) {
         return new UserSummaryDto(
@@ -17,7 +18,8 @@ public record UserSummaryDto(
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail(),
-                avatar
+                avatar,
+                user.getRole().name()
         );
     }
 }

@@ -53,12 +53,4 @@ public class UserPageController {
         String keycloakId = jwtToken.getToken().getSubject();
         return ResponseEntity.ok(materialService.getMyUploadsStats(keycloakId));
     }
-
-    @Operation(summary = "საკუთარი მასალის წაშლა", description = "მომხმარებელს შეუძლია წაშალოს მხოლოდ მის მიერ ატვირთული მასალა")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteMaterial(@PathVariable Long id, Principal principal) {
-        JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
-        materialService.deleteMaterial(id, jwtToken);
-        return ResponseEntity.ok().build();
-    }
 }
