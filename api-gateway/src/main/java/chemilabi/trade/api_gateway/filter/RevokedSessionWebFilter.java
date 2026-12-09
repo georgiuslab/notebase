@@ -9,11 +9,14 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
+import org.springframework.web.server.WebSession;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
@@ -37,7 +40,7 @@ public class RevokedSessionWebFilter implements WebFilter {
                 .filter(Authentication::isAuthenticated)
                 .flatMap(auth -> {
                     String userId = extractUserId(auth);
-                    if (userId == null) {
+                    if (userId == null || userId.isBlank()) {
                         return chain.filter(exchange);
                     }
 
@@ -54,8 +57,8 @@ public class RevokedSessionWebFilter implements WebFilter {
 
                                 return redisTemplate.opsForValue().get(AuthRedisKeys.REVOKE_KEY_PREFIX + userId)
                                         .flatMap(revokedAfterStr -> {
-                                            long revokedAfterMillis = parseRevokedAfterMillis(revokedAfterStr, userId);
-                                            if (issuedAt.toEpochMilli() < revokedAfterMillis) {
+                                            Long revokedAfterMillis = parseRevokedAfterMillis(revokedAfterStr, userId);
+                                            if (revokedAfterMillis != null && issuedAt.toEpochMilli() < revokedAfterMillis) {
                                                 return reject(exchange, "Session revoked");
                                             }
                                             return chain.filter(exchange);
@@ -71,6 +74,12 @@ public class RevokedSessionWebFilter implements WebFilter {
         if (principal instanceof Jwt jwt) {
             return jwt.getSubject();
         }
+        if (principal instanceof OAuth2User oauth2User) {
+            Object sub = oauth2User.getAttributes().get("sub");
+            if (sub != null) {
+                return sub.toString();
+            }
+        }
         return auth.getName();
     }
 
@@ -79,15 +88,22 @@ public class RevokedSessionWebFilter implements WebFilter {
         if (principal instanceof Jwt jwt) {
             return jwt.getIssuedAt();
         }
+        if (principal instanceof OidcUser oidcUser) {
+            return oidcUser.getIssuedAt();
+        }
         return null;
     }
 
     private Mono<Void> reject(ServerWebExchange exchange, String message) {
-        var response = exchange.getResponse();
-        response.setStatusCode(HttpStatus.UNAUTHORIZED);
-        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-        byte[] bytes = ("{\"error\":\"" + message + "\"}").getBytes(StandardCharsets.UTF_8);
-        return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
+        return exchange.getSession()
+                .flatMap(WebSession::invalidate)
+                .then(Mono.defer(() -> {
+                    var response = exchange.getResponse();
+                    response.setStatusCode(HttpStatus.UNAUTHORIZED);
+                    response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                    byte[] bytes = ("{\"error\":\"" + message + "\"}").getBytes(StandardCharsets.UTF_8);
+                    return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
+                }));
     }
 
     private Long parseRevokedAfterMillis(String revokedAfterStr, String userId) {

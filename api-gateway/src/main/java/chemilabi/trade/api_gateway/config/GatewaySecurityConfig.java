@@ -10,10 +10,13 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.client.oidc.web.server.logout.OidcClientInitiatedServerLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.WebFilterExchange;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
+import org.springframework.security.web.server.authentication.RedirectServerAuthenticationFailureHandler;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationSuccessHandler;
 
 @RequiredArgsConstructor
@@ -44,6 +47,12 @@ public class GatewaySecurityConfig {
                 .oauth2Login(login -> login
                         .authenticationSuccessHandler(
                                 new RedirectServerAuthenticationSuccessHandler(frontendUrl))
+                        .authenticationFailureHandler((WebFilterExchange webFilterExchange,
+                                                       AuthenticationException exception) ->
+                                webFilterExchange.getExchange().getSession()
+                                        .flatMap(session -> session.invalidate())
+                                        .then(new RedirectServerAuthenticationFailureHandler("/oauth2/authorization/keycloak")
+                                                .onAuthenticationFailure(webFilterExchange, exception)))
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(Customizer.withDefaults())
