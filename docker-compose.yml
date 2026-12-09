@@ -1,6 +1,8 @@
 services:
   notebase-backend:
-    build: ./notebase-backend
+    build:
+      context: .
+      dockerfile: notebase-backend/Dockerfile
     container_name: notebase-backend
     ports:
       - "127.0.0.1:9093:8081"
@@ -28,7 +30,9 @@ services:
     restart: always
 
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     container_name: api-gateway
     ports:
       - "9091:8080"
