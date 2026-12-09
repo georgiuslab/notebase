@@ -20,6 +20,9 @@ services:
       - KEYCLOAK_CLIENT=${KEYCLOAK_ADMIN_CLIENT_ID}
       - KEYCLOAK_CLIENT-SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
       - ADMIN_EMAIL=${APP_SECURITY_BOOTSTRAP_ADMIN_EMAIL}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     networks:
       - notebase-shared-net
     restart: always
@@ -39,6 +42,9 @@ services:
       - SWAGGER_PATH=${SWAGGER_PATH}
       - SWAGGER_USERNAME=${SWAGGER_USERNAME}
       - SWAGGER_PASSWORD=${SWAGGER_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     networks:
       - notebase-shared-net
     restart: always

@@ -1,10 +1,12 @@
-package chemilabi.trade.notebase_backend.admin;
+package chemilabi.trade.notebase_backend.admin.service;
 
+import chemilabi.trade.notebase_backend.admin.controller.KeycloakAdminClient;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakRoleDto;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakUserDto;
-import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
+import chemilabi.trade.notebase_backend.admin.enums.AppRole;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserRoleService {
@@ -42,17 +45,26 @@ public class UserRoleService {
 
         boolean alreadyHasTarget = currentRoles.stream()
                 .anyMatch(r -> targetKeycloakRole.name().equals(r.name()));
+
+        List<KeycloakRoleDto> rolesToRemove = currentRoles.stream()
+                .filter(r -> MANAGED_ROLES.contains(r.name()) && !r.name().equals(newRole.name()))
+                .toList();
+
+        boolean rolesChanged = !alreadyHasTarget || !rolesToRemove.isEmpty();
+
         if (!alreadyHasTarget) {
             keycloakAdminClient.addRealmRoleToUser(targetUserId, targetKeycloakRole);
         }
 
-        for (KeycloakRoleDto role : currentRoles) {
-            if (MANAGED_ROLES.contains(role.name()) && !role.name().equals(newRole.name())) {
-                keycloakAdminClient.removeRealmRoleFromUser(targetUserId, role);
-            }
+        for (KeycloakRoleDto role : rolesToRemove) {
+            keycloakAdminClient.removeRealmRoleFromUser(targetUserId, role);
         }
 
         userRepository.updateRoleByKeycloakId(targetUserId, newRole);
+
+        if (rolesChanged) {
+            logoutSafely(targetUserId);
+        }
     }
 
     public void assignInitialAdminIfNoneExists(String adminEmail) {
@@ -75,6 +87,14 @@ public class UserRoleService {
             if (MANAGED_ROLES.contains(role.name()) && !AppRole.ADMIN.name().equals(role.name())) {
                 keycloakAdminClient.removeRealmRoleFromUser(userId, role);
             }
+        }
+    }
+
+    private void logoutSafely(String userId) {
+        try {
+            keycloakAdminClient.logoutUser(userId);
+        } catch (Exception ex) {
+            log.warn("Role changed for user {}, but failed to terminate active sessions via logout", userId, ex);
         }
     }
 }

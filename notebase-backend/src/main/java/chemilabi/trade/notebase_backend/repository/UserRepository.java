@@ -1,6 +1,6 @@
 package chemilabi.trade.notebase_backend.repository;
 
-import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
+import chemilabi.trade.notebase_backend.admin.enums.AppRole;
 import chemilabi.trade.notebase_backend.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
