@@ -12,7 +12,6 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
@@ -23,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 @Slf4j
-@Component
+//@Component
 public class RevokedSessionWebFilter implements WebFilter {
 
     private final ReactiveStringRedisTemplate redisTemplate;
@@ -38,35 +37,35 @@ public class RevokedSessionWebFilter implements WebFilter {
         return ReactiveSecurityContextHolder.getContext()
                 .map(SecurityContext::getAuthentication)
                 .filter(Authentication::isAuthenticated)
-                .flatMap(auth -> {
-                    String userId = extractUserId(auth);
-                    if (userId == null || userId.isBlank()) {
-                        return chain.filter(exchange);
+                .flatMap(this::rejectionReason)
+                .defaultIfEmpty("")
+                .flatMap(reason -> reason.isEmpty()
+                        ? chain.filter(exchange)
+                        : reject(exchange, reason));
+    }
+
+    private Mono<String> rejectionReason(Authentication auth) {
+        String userId = extractUserId(auth);
+        if (userId == null || userId.isBlank()) {
+            return Mono.empty();
+        }
+
+        return redisTemplate.hasKey(AuthRedisKeys.BAN_KEY_PREFIX + userId)
+                .flatMap(isBanned -> {
+                    if (Boolean.TRUE.equals(isBanned)) {
+                        return Mono.just("Account is blocked");
                     }
-
-                    return redisTemplate.hasKey(AuthRedisKeys.BAN_KEY_PREFIX + userId)
-                            .flatMap(isBanned -> {
-                                if (Boolean.TRUE.equals(isBanned)) {
-                                    return reject(exchange, "Account is blocked");
-                                }
-
-                                Instant issuedAt = extractIssuedAt(auth);
-                                if (issuedAt == null) {
-                                    return chain.filter(exchange);
-                                }
-
-                                return redisTemplate.opsForValue().get(AuthRedisKeys.REVOKE_KEY_PREFIX + userId)
-                                        .flatMap(revokedAfterStr -> {
-                                            Long revokedAfterMillis = parseRevokedAfterMillis(revokedAfterStr, userId);
-                                            if (revokedAfterMillis != null && issuedAt.toEpochMilli() < revokedAfterMillis) {
-                                                return reject(exchange, "Session revoked");
-                                            }
-                                            return chain.filter(exchange);
-                                        })
-                                        .switchIfEmpty(chain.filter(exchange));
-                            });
-                })
-                .switchIfEmpty(chain.filter(exchange));
+                    Instant issuedAt = extractIssuedAt(auth);
+                    if (issuedAt == null) {
+                        return Mono.empty();
+                    }
+                    return redisTemplate.opsForValue().get(AuthRedisKeys.REVOKE_KEY_PREFIX + userId)
+                            .filter(value -> {
+                                Long revokedAfter = parseRevokedAfterMillis(value, userId);
+                                return revokedAfter != null && issuedAt.toEpochMilli() < revokedAfter;
+                            })
+                            .map(value -> "Session revoked");
+                });
     }
 
     private String extractUserId(Authentication auth) {

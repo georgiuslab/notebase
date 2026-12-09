@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
@@ -18,6 +19,7 @@ import org.springframework.security.web.server.WebFilterExchange;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationFailureHandler;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationSuccessHandler;
+import org.springframework.web.server.WebSession;
 
 @RequiredArgsConstructor
 @Configuration
@@ -26,7 +28,7 @@ public class GatewaySecurityConfig {
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
-    private final RevokedSessionWebFilter revokedSessionWebFilter;
+    private final ReactiveStringRedisTemplate redisTemplate;
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(
@@ -50,14 +52,14 @@ public class GatewaySecurityConfig {
                         .authenticationFailureHandler((WebFilterExchange webFilterExchange,
                                                        AuthenticationException exception) ->
                                 webFilterExchange.getExchange().getSession()
-                                        .flatMap(session -> session.invalidate())
+                                        .flatMap(WebSession::invalidate)
                                         .then(new RedirectServerAuthenticationFailureHandler("/oauth2/authorization/keycloak")
                                                 .onAuthenticationFailure(webFilterExchange, exception)))
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(Customizer.withDefaults())
                 )
-                .addFilterAfter(revokedSessionWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .addFilterAfter(new RevokedSessionWebFilter(redisTemplate), SecurityWebFiltersOrder.AUTHENTICATION)
                 .logout(logout -> logout
                         .logoutSuccessHandler(logoutSuccessHandler)
                 )
