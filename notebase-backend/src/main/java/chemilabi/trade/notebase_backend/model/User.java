@@ -1,6 +1,7 @@
 package chemilabi.trade.notebase_backend.model;
 
-import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
+import chemilabi.trade.notebase_backend.admin.enums.AppRole;
+import chemilabi.trade.notebase_backend.admin.model.UserBan;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -56,6 +57,9 @@ public class User {
 
     @OneToMany(mappedBy = "user")
     private Set<Report> reports = new HashSet<>();
+
+    @OneToMany(mappedBy = "actor")
+    private Set<UserBan> userBans = new HashSet<>();
 
     @ManyToMany
     @JoinTable(

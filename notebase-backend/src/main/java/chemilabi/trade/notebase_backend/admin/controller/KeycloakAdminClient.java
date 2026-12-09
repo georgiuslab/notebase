@@ -1,8 +1,7 @@
-package chemilabi.trade.notebase_backend.admin;
+package chemilabi.trade.notebase_backend.admin.controller;
 
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakRoleDto;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakUserDto;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -126,5 +125,43 @@ public class KeycloakAdminClient {
         this.cachedToken = token;
         this.tokenExpiresAt = now.plusSeconds(seconds);
         return token;
+    }
+
+    public KeycloakUserDto getUserById(String userId) {
+        return restClient.get()
+                .uri("/admin/realms/{realm}/users/{userId}", realm, userId)
+                .headers(h -> h.setBearerAuth(getAccessToken()))
+                .retrieve()
+                .body(KeycloakUserDto.class);
+    }
+
+    public void setUserEnabled(String userId, boolean enabled) {
+        KeycloakUserDto existing = getUserById(userId);
+        if (existing == null) {
+            throw new IllegalStateException("Keycloak user not found: " + userId);
+        }
+
+        KeycloakUserDto updated = new KeycloakUserDto(
+                existing.id(),
+                existing.username(),
+                existing.email(),
+                enabled
+        );
+
+        restClient.put()
+                .uri("/admin/realms/{realm}/users/{userId}", realm, userId)
+                .headers(h -> h.setBearerAuth(getAccessToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(updated)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public void logoutUser(String userId) {
+        restClient.post()
+                .uri("/admin/realms/{realm}/users/{userId}/logout", realm, userId)
+                .headers(h -> h.setBearerAuth(getAccessToken()))
+                .retrieve()
+                .toBodilessEntity();
     }
 }

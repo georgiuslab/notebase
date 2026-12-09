@@ -1,11 +1,14 @@
 package chemilabi.trade.api_gateway.config;
 
+import chemilabi.trade.api_gateway.filter.RevokedSessionWebFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.client.oidc.web.server.logout.OidcClientInitiatedServerLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
@@ -13,12 +16,14 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationSuccessHandler;
 
+@RequiredArgsConstructor
 @Configuration
 @EnableWebFluxSecurity
 public class GatewaySecurityConfig {
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
+    private final RevokedSessionWebFilter revokedSessionWebFilter;
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(
@@ -43,6 +48,7 @@ public class GatewaySecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(Customizer.withDefaults())
                 )
+                .addFilterAfter(revokedSessionWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .logout(logout -> logout
                         .logoutSuccessHandler(logoutSuccessHandler)
                 )

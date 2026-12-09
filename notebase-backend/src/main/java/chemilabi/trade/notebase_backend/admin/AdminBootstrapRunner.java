@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.admin;
 
+import chemilabi.trade.notebase_backend.admin.service.UserRoleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

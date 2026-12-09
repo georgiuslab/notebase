@@ -1,6 +1,5 @@
 package chemilabi.trade.notebase_backend.dto;
 
-import chemilabi.trade.notebase_backend.admin.userRole.AppRole;
 import chemilabi.trade.notebase_backend.model.User;
 
 import java.time.OffsetDateTime;

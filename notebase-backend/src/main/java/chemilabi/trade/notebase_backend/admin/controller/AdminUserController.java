@@ -1,0 +1,60 @@
+package chemilabi.trade.notebase_backend.admin.controller;
+
+import chemilabi.trade.notebase_backend.admin.dto.BanUserRequest;
+import chemilabi.trade.notebase_backend.admin.dto.UpdateUserRoleRequest;
+import chemilabi.trade.notebase_backend.admin.service.UserBanService;
+import chemilabi.trade.notebase_backend.admin.service.UserRoleService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/admin/users")
+@RequiredArgsConstructor
+public class AdminUserController {
+
+    private final UserRoleService userRoleService;
+    private final UserBanService userBanService;
+
+    @PatchMapping("/{userId}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> updateUserRole(
+            @PathVariable String userId,
+            @Valid @RequestBody UpdateUserRoleRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String actorUserId = jwt.getSubject();
+        assert actorUserId != null;
+        userRoleService.changeUserRole(actorUserId, userId, request.role());
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{userId}/ban")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> banUser(
+            @PathVariable String userId,
+            @Valid @RequestBody BanUserRequest request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String actorUserId = jwt.getSubject();
+        if (userId.equals(actorUserId)) {
+            throw new AccessDeniedException("საკუთარი თავის დაბლოკვა აკრძალულია");
+        }
+
+        userBanService.banUser(userId, request.duration(), request.reason(), actorUserId);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/{userId}/ban")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> unbanUser(@PathVariable String userId) {
+        userBanService.unbanUser(userId);
+        return ResponseEntity.ok().build();
+    }
+}
