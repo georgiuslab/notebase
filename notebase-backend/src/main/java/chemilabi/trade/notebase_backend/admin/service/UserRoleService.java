@@ -11,6 +11,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -21,6 +23,7 @@ public class UserRoleService {
 
     private final KeycloakAdminClient keycloakAdminClient;
     private final UserRepository userRepository;
+    private final SessionRevocationService sessionRevocationService;
 
     private static final Set<String> MANAGED_ROLES = Set.of("USER", "MODERATOR", "ADMIN");
 
@@ -65,6 +68,13 @@ public class UserRoleService {
         if (rolesChanged) {
             logoutSafely(targetUserId);
         }
+
+        //ქვემოთ მოცემული სერვისები თავიდან აიწყო ბანისთვის, მაგრამ მუშაობენ ასევე როლის შეცვლის შემდეგ აქტიური ტოკენის
+        //ბლექლისტში დამატებისთვის
+        Instant  now = Instant.now();
+        Instant blockedUntil = now.plus(Duration.ofMinutes(10));
+        sessionRevocationService.markBanned(targetUserId, blockedUntil);
+        sessionRevocationService.revokeSessionsIssuedBefore(targetUserId, now);
     }
 
     public void assignInitialAdminIfNoneExists(String adminEmail) {
