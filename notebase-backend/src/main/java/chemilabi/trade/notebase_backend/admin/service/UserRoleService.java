@@ -67,14 +67,9 @@ public class UserRoleService {
 
         if (rolesChanged) {
             logoutSafely(targetUserId);
+            Instant  now = Instant.now();
+            sessionRevocationService.revokeSessionsIssuedBefore(targetUserId, now);
         }
-
-        //ქვემოთ მოცემული სერვისები თავიდან აიწყო ბანისთვის, მაგრამ მუშაობენ ასევე როლის შეცვლის შემდეგ აქტიური ტოკენის
-        //ბლექლისტში დამატებისთვის
-        Instant  now = Instant.now();
-        Instant blockedUntil = now.plus(Duration.ofMinutes(10));
-        sessionRevocationService.markBanned(targetUserId, blockedUntil);
-        sessionRevocationService.revokeSessionsIssuedBefore(targetUserId, now);
     }
 
     public void assignInitialAdminIfNoneExists(String adminEmail) {
