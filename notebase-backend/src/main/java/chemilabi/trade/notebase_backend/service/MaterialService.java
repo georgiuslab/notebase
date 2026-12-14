@@ -362,7 +362,7 @@ public class MaterialService {
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(allowedRoles::contains);
     }
-
+///////////////////////////////////////////////////////////////////////////////////////////
     @Transactional(readOnly = true)
     public ReportedMaterialDetailDto getReportedMaterialById(Long id) {
         Material material = materialRepository.findById(id)
