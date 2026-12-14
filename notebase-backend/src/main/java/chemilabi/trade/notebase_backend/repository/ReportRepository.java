@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface ReportRepository extends JpaRepository<Report, Long> {
     List<Report> findAllByMaterial_IdOrderByCreatedAtDesc(Long materialId);
+    boolean existsByUser_KeycloakIdAndMaterial_Id(String keycloakId, Long materialId);
 }

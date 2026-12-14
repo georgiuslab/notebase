@@ -67,7 +67,7 @@ public class MaterialService {
 
         Material savedMaterial = materialRepository.save(material);
 
-        return MaterialResponseDto.fromEntity(savedMaterial, false, false, avatar);
+        return MaterialResponseDto.fromEntity(savedMaterial, false, false, false, avatar);
     }
 
     @Transactional(readOnly = true)
@@ -160,6 +160,8 @@ public class MaterialService {
                 likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, id);
         boolean isFavorite = keycloakId != null &&
                 userRepository.existsFavorite(keycloakId, material.getId());
+        boolean isReportedByMe = reportRepository
+                .existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
 
         Set<String> tagNames = material.getTags() != null
                 ? material.getTags().stream()
@@ -178,6 +180,7 @@ public class MaterialService {
                 material.getLikesCount(),
                 isLiked,
                 isFavorite,
+                isReportedByMe,
                 tagNames,
                 material.getCreatedAt()
         );
@@ -349,8 +352,10 @@ public class MaterialService {
                 likeRepository.existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
         boolean isFavorite = keycloakId != null &&
                 userRepository.existsFavorite(keycloakId, material.getId());
+        boolean isReportedByMe = reportRepository
+                .existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
         String avatar = s3Service.generatePresignedDownloadUrl(material.getUploader().getAvatar());
-        return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, avatar);
+        return MaterialResponseDto.fromEntity(material, isLiked, isFavorite, isReportedByMe, avatar);
     }
 
     private boolean hasAnyRole(JwtAuthenticationToken token) {

@@ -20,12 +20,14 @@ public record MaterialResponseDto(
         int likesCount,
         boolean isLikedByCurrentUser,
         boolean isMyFavorite,
+        boolean isReportedByMe,
         Set<String> tags,
         LocalDateTime createdAt
 ) {
     public static MaterialResponseDto fromEntity(Material material,
                                                  boolean isLikedByCurrentUser,
                                                  boolean isMyFavorite,
+                                                 boolean isReportedByMe,
                                                  String avatar
                                                  ) {
         Set<String> tagNames = material.getTags() != null
@@ -45,6 +47,7 @@ public record MaterialResponseDto(
                 material.getLikesCount(),
                 isLikedByCurrentUser,
                 isMyFavorite,
+                isReportedByMe,
                 tagNames,
                 material.getCreatedAt()
         );
