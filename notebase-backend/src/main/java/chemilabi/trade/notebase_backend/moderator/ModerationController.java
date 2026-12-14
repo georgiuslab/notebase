@@ -5,6 +5,7 @@ import chemilabi.trade.notebase_backend.dto.RejectionReasonDto;
 import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
 import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
+import chemilabi.trade.notebase_backend.moderator.dto.ReportedMaterialDetailDto;
 import chemilabi.trade.notebase_backend.service.MaterialService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -82,5 +83,12 @@ public class ModerationController {
         JwtAuthenticationToken jwtToken = (JwtAuthenticationToken) principal;
         materialService.deleteMaterial(id, jwtToken);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "გასაჩივრებული მასალის სრული გვერდი",
+            description = "აბრუნებს კონკრეტული გასაჩივრებული მასალის დეტალებს, გადმოწერის ბმულს და მასზე არსებულ საჩივრებს")
+    @GetMapping("/reported/{id}")
+    public ResponseEntity<ReportedMaterialDetailDto> getReportedMaterialById(@PathVariable Long id) {
+        return ResponseEntity.ok(materialService.getReportedMaterialById(id));
     }
 }

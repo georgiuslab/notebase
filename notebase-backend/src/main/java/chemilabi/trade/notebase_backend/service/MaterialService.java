@@ -6,10 +6,8 @@ import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.*;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
-import chemilabi.trade.notebase_backend.moderator.dto.FileMeta;
-import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
+import chemilabi.trade.notebase_backend.moderator.dto.*;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
-import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
 import chemilabi.trade.notebase_backend.repository.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -363,5 +361,61 @@ public class MaterialService {
         return token.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(allowedRoles::contains);
+    }
+
+    @Transactional(readOnly = true)
+    public ReportedMaterialDetailDto getReportedMaterialById(Long id) {
+        Material material = materialRepository.findById(id)
+                .filter(m -> !m.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Material with ID " + id + " not found"));
+
+        List<Report> materialReports = reportRepository.findAllByMaterial_IdOrderByCreatedAtDesc(id);
+        if (materialReports.isEmpty()) {
+            throw new ResourceNotFoundException("No reports found for material with ID " + id);
+        }
+
+        Faculty faculty = subjectRepository.findFacultyBySubjectId(material.getSubject().getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Faculty with ID " + material.getSubject().getId() + " not found"));
+
+        Set<String> tags = material.getTags() != null
+                ? material.getTags().stream()
+                .map(MaterialTag::getName)
+                .collect(Collectors.toSet())
+                : Set.of();
+
+        String uploaderAvatarKey = material.getUploader().getAvatar();
+        String uploaderAvatar = (uploaderAvatarKey != null && !uploaderAvatarKey.isBlank())
+                ? s3Service.generatePresignedDownloadUrl(uploaderAvatarKey)
+                : null;
+
+        String downloadUrl = (material.getFileUrl() != null && !material.getFileUrl().isBlank())
+                ? s3Service.generatePresignedDownloadUrl(material.getFileUrl())
+                : null;
+
+        List<ReportSummaryDto> reportDtos = materialReports.stream()
+                .map(report -> {
+                    String reporterAvatarKey = report.getUser().getAvatar();
+                    String reporterAvatar = (reporterAvatarKey != null && !reporterAvatarKey.isBlank())
+                            ? s3Service.generatePresignedDownloadUrl(reporterAvatarKey)
+                            : null;
+                    return ReportSummaryDto.fromEntity(report, reporterAvatar);
+                })
+                .toList();
+
+        return new ReportedMaterialDetailDto(
+                material.getId(),
+                material.getTitle(),
+                material.getDescription(),
+                material.getStatus().name(),
+                UserSummaryDto.fromEntity(material.getUploader(), uploaderAvatar),
+                material.getSubject().getName(),
+                faculty.getName(),
+                tags,
+                material.getCreatedAt(),
+                downloadUrl,
+                reportDtos.size(),
+                reportDtos
+        );
     }
 }
