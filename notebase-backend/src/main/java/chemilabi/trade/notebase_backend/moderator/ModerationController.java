@@ -5,11 +5,12 @@ import chemilabi.trade.notebase_backend.dto.RejectionReasonDto;
 import chemilabi.trade.notebase_backend.model.enums.RejectionReason;
 import chemilabi.trade.notebase_backend.moderator.dto.ModerationMaterialDetailDto;
 import chemilabi.trade.notebase_backend.moderator.dto.PendingMaterialsDto;
+import chemilabi.trade.notebase_backend.moderator.dto.ReportListDto;
 import chemilabi.trade.notebase_backend.moderator.dto.ReportedMaterialDetailDto;
 import chemilabi.trade.notebase_backend.service.MaterialService;
+import chemilabi.trade.notebase_backend.service.ReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,6 +30,7 @@ import java.util.List;
 public class ModerationController {
 
     private final MaterialService materialService;
+    private final ReportService reportService;
 
     @Operation(summary = "მასალის დადასტურება",
             description = "PENDING სტატუსის მასალა გადადის APPROVED სტატუსზე, ინახება მოდერატორის ID და თარიღი")
@@ -90,5 +92,28 @@ public class ModerationController {
     @GetMapping("/reported/{id}")
     public ResponseEntity<ReportedMaterialDetailDto> getReportedMaterialById(@PathVariable Long id) {
         return ResponseEntity.ok(materialService.getReportedMaterialById(id));
+    }
+
+    @Operation(summary = "პენდინგზე მდგომი რეპორტების სია")
+    @GetMapping("/reports")
+    public ResponseEntity<List<ReportListDto>> getPendingReports() {
+        return ResponseEntity.ok(reportService.getPendingReports());
+    }
+
+    @Operation(summary = "რეპორტის უარყოფა და მასალის დატოვება")
+    @PatchMapping("/report/{id}/reject")
+    public ResponseEntity<Void> rejectReport(@PathVariable Long id,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        String keycloakId = jwt != null ? jwt.getSubject() : null;
+        reportService.rejectReport(id, keycloakId);
+        return  ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "რეპორტის დადასტურება, მასალა იშლება (SoftDelete)")
+    @PatchMapping("/report/{id}/approve")
+    public ResponseEntity<Void> approveReport(@PathVariable Long id,
+                                              @AuthenticationPrincipal Jwt jwt) {
+        String keycloakId = jwt != null ? jwt.getSubject() : null;
+        return ResponseEntity.ok(reportService.approveReport(id, keycloakId));
     }
 }

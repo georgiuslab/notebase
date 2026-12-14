@@ -2,8 +2,10 @@ package chemilabi.trade.notebase_backend.admin.controller;
 
 import chemilabi.trade.notebase_backend.admin.dto.BanUserRequest;
 import chemilabi.trade.notebase_backend.admin.dto.UpdateUserRoleRequest;
+import chemilabi.trade.notebase_backend.admin.dto.UserBanResponseDto;
 import chemilabi.trade.notebase_backend.admin.service.UserBanService;
 import chemilabi.trade.notebase_backend.admin.service.UserRoleService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -56,5 +58,12 @@ public class AdminUserController {
     public ResponseEntity<Void> unbanUser(@PathVariable String userId) {
         userBanService.unbanUser(userId);
         return ResponseEntity.ok().build();
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @Operation(summary = "მოაქვს კონკრეტული იუზერის ბანის სტატუსი")
+    @GetMapping("/{id}/banstatus")
+    public ResponseEntity<UserBanResponseDto> getBannedUserInfo(@PathVariable String id){
+        return ResponseEntity.ok().body(userBanService.getBannedUserInfo(id));
     }
 }

@@ -1,6 +1,7 @@
 package chemilabi.trade.notebase_backend.admin.service;
 
 import chemilabi.trade.notebase_backend.admin.controller.KeycloakAdminClient;
+import chemilabi.trade.notebase_backend.admin.dto.UserBanResponseDto;
 import chemilabi.trade.notebase_backend.admin.enums.BanDuration;
 import chemilabi.trade.notebase_backend.admin.model.UserBan;
 import chemilabi.trade.notebase_backend.admin.repository.UserBanRepository;
@@ -89,5 +90,13 @@ public class UserBanService {
                 log.error("Failed to automatically unban user {}", ban.getKeycloakUserId(), ex);
             }
         }
+    }
+
+    @Transactional(readOnly = true)
+    public UserBanResponseDto getBannedUserInfo(String id) {
+        Instant  now = Instant.now();
+        UserBan userBan = userBanRepository.findActiveBanForUser(id, now)
+                .orElseThrow(() -> new UserNotFoundException("User with id: " + id + " is not banned"));
+        return UserBanResponseDto.fromEntity(userBan);
     }
 }
