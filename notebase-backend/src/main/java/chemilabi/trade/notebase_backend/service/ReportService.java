@@ -25,19 +25,15 @@ public class ReportService {
     private MaterialRepository materialRepository;
 
     @Transactional(readOnly = true)
-    public List<ReportListDto> getPendingReports(){
-        List<Report> reports = reportRepository.findAll();
-        if(reports.isEmpty()){
-            throw new ResourceNotFoundException("Reports not found");
+    public List<ReportListDto> getPendingReports() {
+        List<Report> reports = reportRepository.findByStatus(ReportStatus.PENDING);
+        if (reports.isEmpty()) {
+            throw new ResourceNotFoundException("Pending reports not found");
         }
 
-        List<ReportListDto> reportSummaries = new ArrayList<>();
-        for(Report report : reports){
-            if(report.getStatus() == ReportStatus.PENDING){
-                ReportListDto.fromEntity(report);
-            }
-        }
-        return reportSummaries;
+        return reports.stream()
+                .map(ReportListDto::fromEntity)
+                .toList();
     }
 
     @Transactional

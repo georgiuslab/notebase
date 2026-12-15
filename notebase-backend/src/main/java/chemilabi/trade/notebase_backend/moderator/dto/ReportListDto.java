@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 
 public record ReportListDto(
         Long id,
+        Long materialId,
+        String materialTitle,
         String reporter,
         String reason,
         String details,
@@ -15,6 +17,8 @@ public record ReportListDto(
     public static ReportListDto fromEntity(Report report) {
         return new ReportListDto(
                 report.getId(),
+                report.getMaterial().getId(),
+                report.getMaterial().getTitle(),
                 report.getUser().getKeycloakId(),
                 report.getReason().name(),
                 report.getDetails(),
