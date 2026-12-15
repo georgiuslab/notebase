@@ -19,7 +19,7 @@ public record ReportListDto(
                 report.getId(),
                 report.getMaterial().getId(),
                 report.getMaterial().getTitle(),
-                report.getUser().getKeycloakId(),
+                report.getUser().getEmail(),
                 report.getReason().name(),
                 report.getDetails(),
                 report.getStatus().name(),
