@@ -2,12 +2,14 @@ package chemilabi.trade.notebase_backend.admin.controller;
 
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakRoleDto;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakUserDto;
+import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
@@ -163,5 +165,17 @@ public class KeycloakAdminClient {
                 .headers(h -> h.setBearerAuth(getAccessToken()))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public void deleteUser(String userId) {
+        try {
+            restClient.delete()
+                    .uri("/admin/realms/{realm}/users/{userId}", realm, userId)
+                    .headers(h -> h.setBearerAuth(getAccessToken()))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound ignored) {
+            throw new UserNotFoundException("user not found: " + userId);
+        }
     }
 }

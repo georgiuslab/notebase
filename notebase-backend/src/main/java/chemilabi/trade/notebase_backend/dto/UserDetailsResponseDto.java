@@ -21,7 +21,7 @@ public record UserDetailsResponseDto (
                 user.getLastName(),
                 user.getEmail(),
                 String.valueOf(user.getRole()),
-                user.getIsDeleted(),
+                user.isDeleted(),
                 avatar,
                 user.getCreatedAt()
         );
