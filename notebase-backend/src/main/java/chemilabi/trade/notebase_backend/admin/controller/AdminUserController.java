@@ -4,6 +4,7 @@ import chemilabi.trade.notebase_backend.admin.dto.BanUserRequest;
 import chemilabi.trade.notebase_backend.admin.dto.UpdateUserRoleRequest;
 import chemilabi.trade.notebase_backend.admin.dto.UserBanResponseDto;
 import chemilabi.trade.notebase_backend.admin.service.UserBanService;
+import chemilabi.trade.notebase_backend.admin.service.UserDeleteService;
 import chemilabi.trade.notebase_backend.admin.service.UserRoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ public class AdminUserController {
 
     private final UserRoleService userRoleService;
     private final UserBanService userBanService;
+    private final UserDeleteService userDeleteService;
 
     @PatchMapping("/{userId}/role")
     @PreAuthorize("hasRole('ADMIN')")
@@ -65,5 +67,13 @@ public class AdminUserController {
     @GetMapping("/{id}/banstatus")
     public ResponseEntity<UserBanResponseDto> getBannedUserInfo(@PathVariable String id){
         return ResponseEntity.ok().body(userBanService.getBannedUserInfo(id));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "ფრთხილად!!! რეალურად შლის იუზერს ქიქლოქის ბაზიდან, არ წარმოადგენს soft delete-ს!!!")
+    @DeleteMapping("/{userId}/delete")
+    public ResponseEntity<Void> deleteUser(@PathVariable String userId){
+        userDeleteService.deleteUser(userId);
+        return ResponseEntity.ok().build();
     }
 }

@@ -6,9 +6,11 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users")
@@ -36,8 +38,9 @@ public class User {
     @Column(name = "role", length = 50)
     private AppRole role;
 
-    @Column(name = "is_deleted")
-    private Boolean isDeleted = false;
+    @Builder.Default
+    @Column(name = "is_deleted",  nullable = false)
+    private boolean isDeleted = false;
 
     @Column(name = "avatar")
     private String avatar;
@@ -46,18 +49,23 @@ public class User {
     @Column(name = "created_at", updatable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private OffsetDateTime createdAt;
 
+    @Builder.Default
     @OneToMany(mappedBy = "actor")
     private Set<AuditLog> auditLogs = new HashSet<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Like> likes = new HashSet<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "uploader")
     private Set<Material> materials = new HashSet<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "user")
     private Set<Report> reports = new HashSet<>();
 
+    @Builder.Default
     @OneToMany(mappedBy = "actor")
     private Set<UserBan> userBans = new HashSet<>();
 
@@ -69,4 +77,15 @@ public class User {
     )
     @Builder.Default
     private Set<Material> favorites = new HashSet<>();
+
+    public void anonymize() {
+        UUID uuid = UUID.randomUUID();
+        this.firstName = null;
+        this.lastName = null;
+        this.email = "deleted-" + uuid + "@deleted.local";
+        this.avatar = null;
+        this.favorites.clear();
+        this.likes.clear();
+        this.isDeleted = true;
+    }
 }

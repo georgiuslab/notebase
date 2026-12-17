@@ -55,4 +55,12 @@ public interface UserRepository extends JpaRepository<User, String> {
             @Param("targetUserId") String targetUserId,
             @Param("newRole") AppRole newRole
     );
+
+/*    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE User u
+        SET u.isDeleted = true
+        WHERE u.keycloakId = : userId
+        """)
+    int deleteUser(@Param("userId") String userId);*/
 }
