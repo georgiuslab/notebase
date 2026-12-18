@@ -19,7 +19,8 @@ public class AdminTagController {
 
     private final TagService tagService;
 
-    @Operation(summary = "ახალი თეგის დამატება", description = "სახელი უნიკალური უნდა იყოს (დიდი/პატარა ასოები არ განსხვავდება)")
+    @Operation(summary = "ახალი თეგის დამატება", description = "სახელი უნიკალური უნდა იყოს " +
+            "(თუ ლათინურად შეიყვანთ, დიდ და პატარა ასოებს შორის სხვაობა არაა")
     @PostMapping
     public ResponseEntity<TagResponseDto> createTag(@Valid @RequestBody TagRequestDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(tagService.createTag(dto));

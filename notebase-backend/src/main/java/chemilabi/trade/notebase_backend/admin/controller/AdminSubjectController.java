@@ -20,13 +20,13 @@ public class AdminSubjectController {
 
     private final SubjectService subjectService;
 
-    @Operation(summary = "ახალი საგნის დამატება", description = "ამატებს საგანს არსებულ (არაწაშლილ) ფაკულტეტზე. ერთ ფაკულტეტზე ორი ერთნაირი სახელის საგანი ვერ იქნება")
+    @Operation(summary = "ახალი საგნის დამატება", description = "ამატებს საგანს არსებულ (აქტიურ) ფაკულტეტზე. ერთ ფაკულტეტზე ორი ერთნაირი სახელის საგანი ვერ იქნება")
     @PostMapping
     public ResponseEntity<SubjectResponseDto> createSubject(@Valid @RequestBody SubjectCreateDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(subjectService.createSubject(dto));
     }
 
-    @Operation(summary = "საგნის რედაქტირება", description = "ცვლის საგნის სახელს და/ან ფაკულტეტს. გადმოუცემელი ველი უცვლელი რჩება, ერთი მაინც სავალდებულოა")
+    @Operation(summary = "საგნის რედაქტირება", description = "ცვლის საგნის სახელს და/ან ფაკულტეტს. გადმოუცემელი ველი უცვლელი რჩება, ერთი ველი მაინც სავალდებულოა")
     @PatchMapping("/{id}")
     public ResponseEntity<SubjectResponseDto> updateSubject(@PathVariable Long id,
                                                             @Valid @RequestBody SubjectUpdateDto dto) {
