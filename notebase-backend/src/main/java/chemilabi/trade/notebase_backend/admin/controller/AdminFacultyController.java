@@ -7,7 +7,6 @@ import chemilabi.trade.notebase_backend.service.FacultyService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +22,7 @@ public class AdminFacultyController {
     @PostMapping
     public ResponseEntity<FacultyResponseDto> createFaculty(@RequestBody FacultyCreateDto dto) {
         FacultyResponseDto created = facultyService.createFaculty(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.ok(created);
     }
 
     @Operation(summary = "ფაკულტეტის სახელის შეცვლა", description = "ცვლის არსებული (აქტიური) ფაკულტეტის სახელს")
@@ -37,6 +36,6 @@ public class AdminFacultyController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteFaculty(@PathVariable Long id) {
         facultyService.deleteFaculty(id);
-        return ResponseEntity.noContent().build(); //204
+        return ResponseEntity.ok().build();
     }
 }

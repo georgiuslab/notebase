@@ -62,7 +62,7 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     @Query(value = """
             SELECT new chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto(
-                u.keycloakId, u.email, u.role, u.createdAt,
+                u.keycloakId, u.email, u.avatar, u.role, u.createdAt,
                 CASE WHEN EXISTS (
                     SELECT 1 FROM UserBan ub
                     WHERE ub.keycloakUserId = u.keycloakId
@@ -78,7 +78,7 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     @Query(value = """
             SELECT new chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto(
-                u.keycloakId, u.email, u.role, u.createdAt,
+                u.keycloakId, u.email, u.avatar, u.role, u.createdAt,
                 CASE WHEN EXISTS (
                     SELECT 1 FROM UserBan ub
                     WHERE ub.keycloakUserId = u.keycloakId

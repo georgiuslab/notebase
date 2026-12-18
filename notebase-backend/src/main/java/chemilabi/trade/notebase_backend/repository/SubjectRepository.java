@@ -10,14 +10,17 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SubjectRepository extends JpaRepository<Subject,Long> {
-    List<Subject> findAllByIsDeletedFalse();
+
+    @Query("SELECT s FROM Subject s JOIN FETCH s.faculty f WHERE s.isDeleted = false AND f.isDeleted = false")
+    List<Subject> findAllActive();
+
+    @Query("SELECT s FROM Subject s JOIN FETCH s.faculty f WHERE s.id = :id AND s.isDeleted = false AND f.isDeleted = false")
+    Optional<Subject> findActiveById(@Param("id") Long id);
 
     Optional<Subject> findByIdAndIsDeletedFalse(Long id);
 
-    // წაშლილსაც ითვლის, რომ POST-ზე შეგვეძლოს აღდგენა
     Optional<Subject> findByNameIgnoreCaseAndFacultyId(String name, Long facultyId);
 
-    // უნიკალურობის შემოწმება რედაქტირებისას (წაშლილებიც ითვლება)
     boolean existsByNameIgnoreCaseAndFacultyIdAndIdNot(String name, Long facultyId, Long id);
 
     @Query("SELECT s.faculty FROM Subject s WHERE s.id = :id")

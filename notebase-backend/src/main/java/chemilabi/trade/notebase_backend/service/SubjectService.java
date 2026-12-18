@@ -27,7 +27,7 @@ public class SubjectService {
     }
 
     public List<SubjectResponseDto> getAllSubjects() {
-        return subjectRepository.findAllByIsDeletedFalse().stream()
+        return subjectRepository.findAllActive().stream()
                 .map(SubjectResponseDto::fromEntity)
                 .toList();
     }

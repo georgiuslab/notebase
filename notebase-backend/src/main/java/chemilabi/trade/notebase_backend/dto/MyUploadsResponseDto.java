@@ -31,11 +31,7 @@ public record MyUploadsResponseDto(
                                                  boolean isMyFavorite,
                                                  String avatar
     ) {
-        Set<String> tagNames = material.getTags() != null
-                ? material.getTags().stream()
-                .map(MaterialTag::getName)
-                .collect(Collectors.toSet())
-                : Collections.emptySet();
+        Set<String> tagNames = material.activeTagNames();
 
         return new MyUploadsResponseDto(
                 material.getId(),

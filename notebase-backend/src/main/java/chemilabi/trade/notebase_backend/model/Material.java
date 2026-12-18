@@ -76,6 +76,15 @@ public class Material {
     @OneToMany(mappedBy = "material")
     private Set<Report> reports = new HashSet<>();
 
+    public Set<String> activeTagNames() {
+        if (tags == null) return Set.of();
+        Set<String> names = new HashSet<>();
+        for (MaterialTag tag : tags) {
+            if (!tag.isDeleted()) names.add(tag.getName());
+        }
+        return names;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

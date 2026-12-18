@@ -34,6 +34,7 @@ public final class MaterialSpecifications {
             Join<Material, MaterialTag> tag = m.join("tags");
             sub.select(m.get("id")).where(
                     cb.equal(m.get("id"), root.get("id")),
+                    cb.isFalse(tag.get("isDeleted")),
                     tag.get("name").in(tags));
             return cb.exists(sub);
         };
