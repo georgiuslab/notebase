@@ -1,5 +1,6 @@
 package chemilabi.trade.notebase_backend.exception.globalHandler;
 
+import chemilabi.trade.notebase_backend.exception.ResourceConflictException;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.exception.dto.ErrorResponse;
@@ -40,6 +41,16 @@ public class GlobalExceptionHandler {
                 OffsetDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<ErrorResponse> handleResourceConflict(ResourceConflictException e) {
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                e.getMessage(),
+                OffsetDateTime.now()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
