@@ -1,6 +1,9 @@
 package chemilabi.trade.notebase_backend.admin.controller;
 
+import chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto;
 import chemilabi.trade.notebase_backend.admin.dto.BanUserRequest;
+import chemilabi.trade.notebase_backend.admin.service.AdminUserQueryService;
+import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.admin.dto.UpdateUserRoleRequest;
 import chemilabi.trade.notebase_backend.admin.dto.UserBanResponseDto;
 import chemilabi.trade.notebase_backend.admin.service.UserBanService;
@@ -24,6 +27,30 @@ public class AdminUserController {
     private final UserRoleService userRoleService;
     private final UserBanService userBanService;
     private final UserDeleteService userDeleteService;
+    private final AdminUserQueryService adminUserQueryService;
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "იუზერების სია ადმინის პანელისთვის",
+            description = "აბრუნებს keycloakId-ს, იმეილს, როლს, რეგისტრაციის თარიღს და სტატუსს (ACTIVE / BANNED). წაშლილი იუზერები არ შედის")
+    @GetMapping
+    public ResponseEntity<PageResponse<AdminUserListItemDto>> getUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(adminUserQueryService.getUsers(page, size));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "იუზერების ძებნა იმეილით",
+            description = "ეძებს იმეილის ნაწილობრივი დამთხვევით (დიდი/პატარა ასოები არ განსხვავდება). შედეგის ფორმატი იგივეა, რაც იუზერების სიის")
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<AdminUserListItemDto>> searchUsers(
+            @RequestParam String email,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(adminUserQueryService.searchByEmail(email, page, size));
+    }
 
     @PatchMapping("/{userId}/role")
     @PreAuthorize("hasRole('ADMIN')")
