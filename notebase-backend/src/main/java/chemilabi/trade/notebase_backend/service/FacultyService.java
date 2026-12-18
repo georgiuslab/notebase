@@ -24,7 +24,7 @@ public class FacultyService {
     }
 
     public List<FacultyResponseDto> getAllFaculties() {
-        return facultyRepository.findAll().stream()
+        return facultyRepository.findAllByIsDeletedFalse().stream()
                 .map(FacultyResponseDto::fromEntity)
                 .toList();
     }
@@ -84,9 +84,9 @@ public class FacultyService {
 
     @Transactional(readOnly = true)
     public List<SubjectResponseDto> getSubjectsByFacultyId(Long facultyId) {
-        Faculty faculty = facultyRepository.findByIdWithSubjects(facultyId).orElseThrow(
-                () -> new ResourceNotFoundException("ფაკულტეტი აიდით " +  facultyId + " ვერ მოიძებნა")
-        );
+        Faculty faculty = facultyRepository.findByIdWithSubjects(facultyId)
+                .filter(f -> !f.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("ფაკულტეტი აიდით " +  facultyId + " ვერ მოიძებნა"));
         return faculty.getSubjects().stream()
                 .filter(subject -> !subject.isDeleted())
                 .map(SubjectResponseDto::fromEntity)

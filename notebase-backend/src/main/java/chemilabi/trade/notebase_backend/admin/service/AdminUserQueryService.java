@@ -1,9 +1,11 @@
 package chemilabi.trade.notebase_backend.admin.service;
 
 import chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto;
+import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -17,12 +19,14 @@ import java.time.Instant;
 public class AdminUserQueryService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final String DEFAULT_AVATAR_KEY = "defaults/user-profile.png";
 
     private final UserRepository userRepository;
+    private final S3Service s3Service;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminUserListItemDto> getUsers(int page, int size) {
-        return PageResponse.from(userRepository.findAllForAdmin(Instant.now(), toPageable(page, size)));
+        return toResponse(userRepository.findAllForAdmin(Instant.now(), toPageable(page, size)));
     }
 
     @Transactional(readOnly = true)
@@ -34,8 +38,17 @@ public class AdminUserQueryService {
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-        return PageResponse.from(
+        return toResponse(
                 userRepository.searchByEmailForAdmin(escaped, Instant.now(), toPageable(page, size)));
+    }
+    
+    private PageResponse<AdminUserListItemDto> toResponse(Page<AdminUserListItemDto> page) {
+        return PageResponse.from(page.map(user -> user.withAvatar(resolveAvatarUrl(user.avatar()))));
+    }
+
+    private String resolveAvatarUrl(String avatarKey) {
+        String key = (avatarKey != null && !avatarKey.isBlank()) ? avatarKey : DEFAULT_AVATAR_KEY;
+        return s3Service.generatePresignedDownloadUrl(key);
     }
 
     private Pageable toPageable(int page, int size) {

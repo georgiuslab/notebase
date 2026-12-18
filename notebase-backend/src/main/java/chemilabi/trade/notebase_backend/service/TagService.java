@@ -62,7 +62,6 @@ public class TagService {
     @Transactional
     public void deleteTag(Long id) {
         MaterialTag tag = findTag(id);
-        tagRepository.deleteMappingsByTagId(id);
         tag.setDeleted(true);
         tagRepository.save(tag);
     }

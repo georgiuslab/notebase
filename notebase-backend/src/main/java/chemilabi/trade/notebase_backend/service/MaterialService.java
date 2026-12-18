@@ -44,7 +44,7 @@ public class MaterialService {
         User uploader = userRepository.findByKeycloakId(keycloakId)
                 .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId + " not found"));
 
-        Subject subject = subjectRepository.findByIdAndIsDeletedFalse(dto.subjectId())
+        Subject subject = subjectRepository.findActiveById(dto.subjectId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subject with ID " + dto.subjectId() + " not found"));
 
         String avatar = s3Service.generatePresignedDownloadUrl(uploader.getAvatar());
@@ -163,11 +163,7 @@ public class MaterialService {
         boolean isReportedByMe = reportRepository
                 .existsByUser_KeycloakIdAndMaterial_Id(keycloakId, material.getId());
 
-        Set<String> tagNames = material.getTags() != null
-                ? material.getTags().stream()
-                .map(MaterialTag::getName)
-                .collect(Collectors.toSet())
-                : Collections.emptySet();
+        Set<String> tagNames = material.activeTagNames();
 
         return new MaterialResponseDto(
                 material.getId(),
@@ -312,8 +308,7 @@ public class MaterialService {
                 .orElseThrow(() -> new ResourceNotFoundException
                         ("Faculty with ID " + material.getSubject().getId() + " not found"));
 
-        Set<String> tags = material.getTags().stream()
-                .map(MaterialTag::getName).collect(Collectors.toSet());
+        Set<String> tags = material.activeTagNames();
 
         return new ModerationMaterialDetailDto(
                 material.getId(),
@@ -383,11 +378,7 @@ public class MaterialService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Faculty with ID " + material.getSubject().getId() + " not found"));
 
-        Set<String> tags = material.getTags() != null
-                ? material.getTags().stream()
-                .map(MaterialTag::getName)
-                .collect(Collectors.toSet())
-                : Set.of();
+        Set<String> tags = material.activeTagNames();
 
         String uploaderAvatarKey = material.getUploader().getAvatar();
         String uploaderAvatar = (uploaderAvatarKey != null && !uploaderAvatarKey.isBlank())

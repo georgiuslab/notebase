@@ -7,7 +7,6 @@ import chemilabi.trade.notebase_backend.service.SubjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +22,7 @@ public class AdminSubjectController {
     @Operation(summary = "ახალი საგნის დამატება", description = "ამატებს საგანს არსებულ (აქტიურ) ფაკულტეტზე. ერთ ფაკულტეტზე ორი ერთნაირი სახელის საგანი ვერ იქნება")
     @PostMapping
     public ResponseEntity<SubjectResponseDto> createSubject(@Valid @RequestBody SubjectCreateDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(subjectService.createSubject(dto));
+        return ResponseEntity.ok(subjectService.createSubject(dto));
     }
 
     @Operation(summary = "საგნის რედაქტირება", description = "ცვლის საგნის სახელს და/ან ფაკულტეტს. გადმოუცემელი ველი უცვლელი რჩება, ერთი ველი მაინც სავალდებულოა")
@@ -37,6 +36,6 @@ public class AdminSubjectController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteSubject(@PathVariable Long id) {
         subjectService.deleteSubject(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
     }
 }
