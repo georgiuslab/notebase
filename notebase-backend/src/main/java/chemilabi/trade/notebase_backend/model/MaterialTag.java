@@ -20,5 +20,7 @@ public class MaterialTag {
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
+    @Column(name = "is_deleted", nullable = false, columnDefinition = "boolean default false")
+    private boolean isDeleted = false;
 
 }

@@ -23,6 +23,10 @@ public class Subject {
     @Column(name = "name", nullable = false)
     private String name;
 
+    // columnDefinition-ის default საჭიროა, რომ ddl-auto=update-მა არსებულ ჩანაწერებზე NOT NULL სვეტი შეძლოს
+    @Column(name = "is_deleted", nullable = false, columnDefinition = "boolean default false")
+    private boolean isDeleted = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "faculty_id", nullable = false)
     private Faculty faculty;

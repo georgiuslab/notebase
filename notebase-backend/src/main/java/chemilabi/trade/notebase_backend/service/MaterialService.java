@@ -44,14 +44,14 @@ public class MaterialService {
         User uploader = userRepository.findByKeycloakId(keycloakId)
                 .orElseThrow(() -> new UserNotFoundException("User with ID " + keycloakId + " not found"));
 
-        Subject subject = subjectRepository.findById(dto.subjectId())
+        Subject subject = subjectRepository.findByIdAndIsDeletedFalse(dto.subjectId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subject with ID " + dto.subjectId() + " not found"));
 
         String avatar = s3Service.generatePresignedDownloadUrl(uploader.getAvatar());
 
         Set<MaterialTag> managedTags = new HashSet<>();
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
-            managedTags = materialTagRepository.findAllByNameIn(dto.tagNames());
+            managedTags = materialTagRepository.findAllByNameInAndIsDeletedFalse(dto.tagNames());
         }
 
         Material material = Material.builder()
