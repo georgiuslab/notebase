@@ -83,7 +83,7 @@ public class User {
         this.firstName = null;
         this.lastName = null;
         this.email = "deleted-" + uuid + "@deleted.local";
-        this.avatar = null;
+        this.avatar = "defaults/deletedUser.png";
         this.favorites.clear();
         this.likes.clear();
         this.isDeleted = true;
