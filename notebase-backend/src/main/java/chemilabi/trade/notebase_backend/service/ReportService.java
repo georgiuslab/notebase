@@ -1,9 +1,11 @@
 package chemilabi.trade.notebase_backend.service;
 
+import chemilabi.trade.notebase_backend.admin.service.AuditLogService;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.model.Material;
 import chemilabi.trade.notebase_backend.model.Report;
 import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.model.enums.ReportStatus;
 import chemilabi.trade.notebase_backend.moderator.dto.ReportListDto;
 import chemilabi.trade.notebase_backend.repository.MaterialRepository;
@@ -23,6 +25,7 @@ public class ReportService {
     private ReportRepository reportRepository;
     private UserRepository userRepository;
     private MaterialRepository materialRepository;
+    private AuditLogService auditLogService;
 
     @Transactional(readOnly = true)
     public List<ReportListDto> getPendingReports() {
@@ -48,6 +51,8 @@ public class ReportService {
         report.setStatus(ReportStatus.REJECTED);
         report.setReviewedBy(user);
         report.setReviewedAt(LocalDateTime.now());
+        auditLogService.log(keycloakId, AuditAction.REJECT_REPORT, report.getMaterial().getTitle(),
+                "მიზეზი: " + report.getReason().getLabelKa());
     }
 
     @Transactional
@@ -71,6 +76,8 @@ public class ReportService {
         report.setReviewedAt(LocalDateTime.now());
         materialRepository.save(material);
         reportRepository.save(report);
+        auditLogService.log(keycloakId, AuditAction.APPROVE_REPORT, material.getTitle(),
+                "მიზეზი: " + report.getReason().getLabelKa() + " · მასალა წაიშალა");
         return null;
     }
 }

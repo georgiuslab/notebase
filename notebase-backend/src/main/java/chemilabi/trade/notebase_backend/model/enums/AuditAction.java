@@ -11,7 +11,9 @@ public enum AuditAction {
     REJECT_MATERIAL("უარყოფა"),
     APPROVE_MATERIAL("დადასტურება"),
     REPORT_MATERIAL("გასაჩივრება"),
-    CHANGE_ROLE("როლის შეცვლა");
+    CHANGE_ROLE("როლის შეცვლა"),
+    APPROVE_REPORT("საჩივრის დადასტურება"),
+    REJECT_REPORT("საჩივრის უარყოფა");
 
     private final String labelKa;
 

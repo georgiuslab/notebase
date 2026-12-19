@@ -347,7 +347,7 @@ public class MaterialService {
 
         reportRepository.save(report);
         auditLogService.log(keycloakId, AuditAction.REPORT_MATERIAL, material.getTitle(),
-                "მიზეზი: " + reportRequest.reportReason());
+                "მიზეზი: " + reportRequest.reportReason().getLabelKa());
     }
 
     //HELPER METHODS//

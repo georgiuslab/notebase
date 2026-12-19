@@ -24,7 +24,7 @@ public class AdminAuditLogController {
             description = "აბრუნებს სისტემაში განხორციელებულ მოქმედებებს (დალაგებულს უახლესებით): დრო, ვინ (იმეილი და როლი), " +
                     "მოქმედება, target (მასალის სათაური ან იუზერის იმეილი) და details (მაგ. უარყოფის მიზეზი ან როლის ცვლილება). " +
                     "არასავალდებულო action ფილტრი: UPLOAD_MATERIAL, APPROVE_MATERIAL, REJECT_MATERIAL, DELETE_MATERIAL, " +
-                    "CHANGE_ROLE, DISABLE_USER, ENABLE_USER, REPORT_MATERIAL")
+                    "CHANGE_ROLE, DISABLE_USER, ENABLE_USER, REPORT_MATERIAL, APPROVE_REPORT, REJECT_REPORT")
     @GetMapping
     public ResponseEntity<PageResponse<AuditLogDto>> getLogs(
             @RequestParam(required = false) AuditAction action,
