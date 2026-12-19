@@ -13,7 +13,7 @@ public interface FacultyRepository extends JpaRepository<Faculty,Long> {
     @Query("SELECT f FROM Faculty f LEFT JOIN FETCH f.subjects WHERE f.id = :id")
     Optional<Faculty> findByIdWithSubjects(@Param("id") Long id);
 
-    List<Faculty> findAllByIsDeletedFalse();
+    List<Faculty> findAllByIsDeletedFalseOrderByIdAsc();
 
     Optional<Faculty> findByNameIgnoreCase(String name);
 

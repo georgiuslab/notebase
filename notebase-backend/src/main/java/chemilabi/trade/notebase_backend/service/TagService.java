@@ -22,7 +22,7 @@ public class TagService {
     }
 
     public List<TagResponseDto> getAllTags() {
-        return tagRepository.findAllByIsDeletedFalse().stream()
+        return tagRepository.findAllByIsDeletedFalseOrderByIdAsc().stream()
                 .map(TagResponseDto::fromEntity)
                 .toList();
     }

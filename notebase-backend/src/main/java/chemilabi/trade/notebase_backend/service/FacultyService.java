@@ -24,7 +24,7 @@ public class FacultyService {
     }
 
     public List<FacultyResponseDto> getAllFaculties() {
-        return facultyRepository.findAllByIsDeletedFalse().stream()
+        return facultyRepository.findAllByIsDeletedFalseOrderByIdAsc().stream()
                 .map(FacultyResponseDto::fromEntity)
                 .toList();
     }

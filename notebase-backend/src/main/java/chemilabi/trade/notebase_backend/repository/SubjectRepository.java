@@ -11,7 +11,7 @@ import java.util.Optional;
 
 public interface SubjectRepository extends JpaRepository<Subject,Long> {
 
-    @Query("SELECT s FROM Subject s JOIN FETCH s.faculty f WHERE s.isDeleted = false AND f.isDeleted = false")
+    @Query("SELECT s FROM Subject s JOIN FETCH s.faculty f WHERE s.isDeleted = false AND f.isDeleted = false ORDER BY s.id ASC")
     List<Subject> findAllActive();
 
     @Query("SELECT s FROM Subject s JOIN FETCH s.faculty f WHERE s.id = :id AND s.isDeleted = false AND f.isDeleted = false")

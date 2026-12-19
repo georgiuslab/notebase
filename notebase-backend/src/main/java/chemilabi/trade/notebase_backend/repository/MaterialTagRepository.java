@@ -13,7 +13,7 @@ public interface MaterialTagRepository extends JpaRepository<MaterialTag, Long> 
 
     Set<MaterialTag> findAllByNameInAndIsDeletedFalse(Set<String> names);
 
-    List<MaterialTag> findAllByIsDeletedFalse();
+    List<MaterialTag> findAllByIsDeletedFalseOrderByIdAsc();
 
     Optional<MaterialTag> findByIdAndIsDeletedFalse(Long id);
 
