@@ -42,8 +42,9 @@ public class AuditLogService {
                 Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by(Sort.Direction.DESC, "createdAt", "id")
         );
-        return PageResponse.from(action == null
+        return PageResponse.from((action == null
                 ? auditLogRepository.findAllForAdmin(pageable)
-                : auditLogRepository.findAllByActionForAdmin(action, pageable));
+                : auditLogRepository.findAllByActionForAdmin(action, pageable))
+                .map(AuditLogDto::fromEntity));
     }
 }
