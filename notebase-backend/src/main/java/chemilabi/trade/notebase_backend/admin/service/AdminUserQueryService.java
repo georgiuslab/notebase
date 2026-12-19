@@ -41,7 +41,7 @@ public class AdminUserQueryService {
         return toResponse(
                 userRepository.searchByEmailForAdmin(escaped, Instant.now(), toPageable(page, size)));
     }
-    
+
     private PageResponse<AdminUserListItemDto> toResponse(Page<AdminUserListItemDto> page) {
         return PageResponse.from(page.map(user -> user.withAvatar(resolveAvatarUrl(user.avatar()))));
     }

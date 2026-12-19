@@ -4,6 +4,9 @@ import chemilabi.trade.notebase_backend.admin.controller.KeycloakAdminClient;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakRoleDto;
 import chemilabi.trade.notebase_backend.admin.dto.KeycloakUserDto;
 import chemilabi.trade.notebase_backend.admin.enums.AppRole;
+import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
+import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +27,7 @@ public class UserRoleService {
     private final KeycloakAdminClient keycloakAdminClient;
     private final UserRepository userRepository;
     private final SessionRevocationService sessionRevocationService;
+    private final AuditLogService auditLogService;
 
     private static final Set<String> MANAGED_ROLES = Set.of("USER", "MODERATOR", "ADMIN");
 
@@ -32,6 +36,10 @@ public class UserRoleService {
         if (actorUserId.equals(targetUserId)) {
             throw new AccessDeniedException("საკუთარი როლის შეცვლა აკრძალულია");
         }
+
+        User targetUser = userRepository.findByKeycloakId(targetUserId)
+                .orElseThrow(() -> new UserNotFoundException("User with id: " + targetUserId + " not found"));
+        AppRole oldRole = targetUser.getRole();
 
         List<KeycloakRoleDto> currentRoles = keycloakAdminClient.getUserRealmRoles(targetUserId);
         boolean isCurrentlyAdmin = currentRoles.stream()
@@ -64,6 +72,12 @@ public class UserRoleService {
         }
 
         userRepository.updateRoleByKeycloakId(targetUserId, newRole);
+
+        if (oldRole != newRole) {
+            String oldLabel = oldRole != null ? oldRole.getLabelKa() : "-";
+            auditLogService.log(actorUserId, AuditAction.CHANGE_ROLE, targetUser.getEmail(),
+                    oldLabel + " → " + newRole.getLabelKa());
+        }
 
         if (rolesChanged) {
             logoutSafely(targetUserId);

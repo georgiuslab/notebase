@@ -1,0 +1,49 @@
+package chemilabi.trade.notebase_backend.admin.service;
+
+import chemilabi.trade.notebase_backend.admin.dto.AuditLogDto;
+import chemilabi.trade.notebase_backend.dto.PageResponse;
+import chemilabi.trade.notebase_backend.model.AuditLog;
+import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
+import chemilabi.trade.notebase_backend.repository.AuditLogRepository;
+import chemilabi.trade.notebase_backend.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AuditLogService {
+
+    private static final int MAX_PAGE_SIZE = 100;
+
+    private final AuditLogRepository auditLogRepository;
+    private final UserRepository userRepository;
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void log(String actorId, AuditAction action, String target, String details) {
+        User actor = userRepository.getReferenceById(actorId);
+        auditLogRepository.save(AuditLog.builder()
+                .actor(actor)
+                .action(action)
+                .target(target)
+                .details(details)
+                .build());
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AuditLogDto> getLogs(AuditAction action, int page, int size) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                Sort.by(Sort.Direction.DESC, "createdAt", "id")
+        );
+        return PageResponse.from(action == null
+                ? auditLogRepository.findAllForAdmin(pageable)
+                : auditLogRepository.findAllByActionForAdmin(action, pageable));
+    }
+}

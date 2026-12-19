@@ -1,10 +1,12 @@
 package chemilabi.trade.notebase_backend.service;
 
+import chemilabi.trade.notebase_backend.admin.service.AuditLogService;
 import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.*;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.*;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.model.enums.MaterialStatus;
 import chemilabi.trade.notebase_backend.moderator.dto.*;
 import chemilabi.trade.notebase_backend.model.enums.SortOption;
@@ -36,6 +38,7 @@ public class MaterialService {
     private final S3Service s3Service;
     private final LikeRepository likeRepository;
     private final ReportRepository reportRepository;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public MaterialResponseDto saveMaterial(JwtAuthenticationToken token, MaterialCreateDto dto) {
@@ -66,6 +69,7 @@ public class MaterialService {
                 .build();
 
         Material savedMaterial = materialRepository.save(material);
+        auditLogService.log(keycloakId, AuditAction.UPLOAD_MATERIAL, savedMaterial.getTitle(), null);
 
         return MaterialResponseDto.fromEntity(savedMaterial, false, false, false, avatar);
     }
@@ -104,6 +108,7 @@ public class MaterialService {
 
         material.setDeleted(true);
         materialRepository.save(material);
+        auditLogService.log(currentUserId, AuditAction.DELETE_MATERIAL, material.getTitle(), null);
     }
 
     @Transactional(readOnly = true)
@@ -233,6 +238,7 @@ public class MaterialService {
         material.setStatus(MaterialStatus.APPROVED);
         material.setReviewedBy(user);
         material.setReviewedAt(LocalDateTime.now());
+        auditLogService.log(moderatorId, AuditAction.APPROVE_MATERIAL, material.getTitle(), null);
     }
 
     @Transactional
@@ -253,6 +259,8 @@ public class MaterialService {
         material.setReviewedAt(LocalDateTime.now());
         material.setRejectionReason(request.reason());
         material.setRejectionComment(request.comment());
+        auditLogService.log(moderatorId, AuditAction.REJECT_MATERIAL, material.getTitle(),
+                "მიზეზი: " + request.reason().getLabelKa());
     }
 
     @Transactional(readOnly = true)
@@ -338,6 +346,8 @@ public class MaterialService {
         report.setDetails(reportRequest.details());
 
         reportRepository.save(report);
+        auditLogService.log(keycloakId, AuditAction.REPORT_MATERIAL, material.getTitle(),
+                "მიზეზი: " + reportRequest.reportReason());
     }
 
     //HELPER METHODS//
