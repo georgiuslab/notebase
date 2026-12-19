@@ -57,7 +57,7 @@ public class UserBanService {
         keycloakAdminClient.logoutUser(keycloakUserId);
         userBanRepository.save(ban);
         auditLogService.log(actorUserId, AuditAction.DISABLE_USER, resolveTarget(keycloakUserId),
-                banDuration.isPermanent() ? "სამუდამოდ" : banDuration.name());
+                buildBanDetails(banDuration, reason));
 
         sessionRevocationService.markBanned(keycloakUserId, blockedUntil);
         sessionRevocationService.revokeSessionsIssuedBefore(keycloakUserId, now);
@@ -75,6 +75,14 @@ public class UserBanService {
 
         sessionRevocationService.clearBan(keycloakUserId);
         auditLogService.log(actorUserId, AuditAction.ENABLE_USER, resolveTarget(keycloakUserId), null);
+    }
+
+    private String buildBanDetails(BanDuration banDuration, String reason) {
+        String details = "ვადა: " + banDuration.getLabelKa();
+        if (reason != null && !reason.isBlank()) {
+            details += " · მიზეზი: " + reason.trim();
+        }
+        return details;
     }
 
     private String resolveTarget(String keycloakUserId) {
