@@ -98,4 +98,11 @@ public interface UserRepository extends JpaRepository<User, String> {
     Page<AdminUserListItemDto> searchByEmailForAdmin(@Param("email") String escapedEmail,
                                                      @Param("now") Instant now,
                                                      Pageable pageable);
+
+    @Query("""
+        SELECT COUNT(u)
+        FROM User u
+                WHERE u.isDeleted = false
+        """)
+    long countUsers();
 }

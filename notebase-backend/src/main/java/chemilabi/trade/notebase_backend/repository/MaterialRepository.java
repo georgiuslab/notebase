@@ -49,4 +49,11 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
         MaterialStatus getStatus();
         long getCount();
     }
+
+    @Query("""
+        SELECT COUNT(m)
+        FROM Material m
+        WHERE m.status = :status
+    """)
+    long countByStatus(@Param("status") MaterialStatus status);
 }
