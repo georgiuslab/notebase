@@ -84,8 +84,9 @@ public class AdminUserController {
 
     @DeleteMapping("/{userId}/ban")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> unbanUser(@PathVariable String userId) {
-        userBanService.unbanUser(userId);
+    public ResponseEntity<Void> unbanUser(@PathVariable String userId,
+                                          @AuthenticationPrincipal Jwt jwt) {
+        userBanService.unbanUser(userId, jwt.getSubject());
         return ResponseEntity.ok().build();
     }
 

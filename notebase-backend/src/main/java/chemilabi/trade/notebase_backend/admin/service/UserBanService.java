@@ -7,6 +7,7 @@ import chemilabi.trade.notebase_backend.admin.model.UserBan;
 import chemilabi.trade.notebase_backend.admin.repository.UserBanRepository;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ public class UserBanService {
     private final UserBanRepository userBanRepository;
     private final UserRepository userRepository;
     private final SessionRevocationService sessionRevocationService;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public void banUser(String keycloakUserId, BanDuration banDuration, String reason, String actorUserId) {
@@ -54,13 +56,15 @@ public class UserBanService {
         keycloakAdminClient.setUserEnabled(keycloakUserId, false);
         keycloakAdminClient.logoutUser(keycloakUserId);
         userBanRepository.save(ban);
+        auditLogService.log(actorUserId, AuditAction.DISABLE_USER, resolveTarget(keycloakUserId),
+                banDuration.isPermanent() ? "სამუდამოდ" : banDuration.name());
 
         sessionRevocationService.markBanned(keycloakUserId, blockedUntil);
         sessionRevocationService.revokeSessionsIssuedBefore(keycloakUserId, now);
     }
 
     @Transactional
-    public void unbanUser(String keycloakUserId) {
+    public void unbanUser(String keycloakUserId, String actorUserId) {
         keycloakAdminClient.setUserEnabled(keycloakUserId, true);
 
         userBanRepository.findFirstByKeycloakUserIdAndActiveTrueOrderByBlockedAtDesc(keycloakUserId)
@@ -70,6 +74,13 @@ public class UserBanService {
                 });
 
         sessionRevocationService.clearBan(keycloakUserId);
+        auditLogService.log(actorUserId, AuditAction.ENABLE_USER, resolveTarget(keycloakUserId), null);
+    }
+
+    private String resolveTarget(String keycloakUserId) {
+        return userRepository.findByKeycloakId(keycloakUserId)
+                .map(User::getEmail)
+                .orElse(keycloakUserId);
     }
 
     @Scheduled(fixedDelay = 300_000L)

@@ -23,13 +23,14 @@ public class AuditLog {
     @JoinColumn(name = "actor_id", referencedColumnName = "keycloak_id", nullable = false)
     private User actor;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "action", nullable = false, length = 100)
     private AuditAction action;
 
     @Column(name = "target", nullable = false)
     private String target;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "details", columnDefinition = "TEXT")
     private String details;
 
     @Column(name = "created_at", nullable = false, updatable = false)

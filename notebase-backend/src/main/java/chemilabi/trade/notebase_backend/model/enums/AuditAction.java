@@ -1,11 +1,21 @@
 package chemilabi.trade.notebase_backend.model.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum AuditAction {
-    DISABLE_USER,
-    ENABLE_USER,
-    UPLOAD_MATERIAL,
-    DELETE_MATERIAL,
-    REJECT_MATERIAL,
-    APPROVE_MATERIAL,
-    REPORT_MATERIAL,
+    DISABLE_USER("დაბლოკვა"),
+    ENABLE_USER("განბლოკვა"),
+    UPLOAD_MATERIAL("ატვირთვა"),
+    DELETE_MATERIAL("წაშლა"),
+    REJECT_MATERIAL("უარყოფა"),
+    APPROVE_MATERIAL("დადასტურება"),
+    REPORT_MATERIAL("გასაჩივრება"),
+    CHANGE_ROLE("როლის შეცვლა");
+
+    private final String labelKa;
+
+    AuditAction(String labelKa) {
+        this.labelKa = labelKa;
+    }
 }
