@@ -1,6 +1,8 @@
 package chemilabi.trade.notebase_backend.admin.service;
 
 import chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto;
+import chemilabi.trade.notebase_backend.admin.enums.AppRole;
+import chemilabi.trade.notebase_backend.admin.enums.UserStatus;
 import chemilabi.trade.notebase_backend.aws.S3Service;
 import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
@@ -26,20 +28,35 @@ public class AdminUserQueryService {
 
     @Transactional(readOnly = true)
     public PageResponse<AdminUserListItemDto> getUsers(int page, int size) {
-        return toResponse(userRepository.findAllForAdmin(Instant.now(), toPageable(page, size)));
+        return searchUsers(null, null, null, null, page, size);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AdminUserListItemDto> searchByEmail(String email, int page, int size) {
-        if (email == null || email.isBlank()) {
-            return getUsers(page, size);
+    public PageResponse<AdminUserListItemDto> searchUsers(String email, String name, AppRole role,
+                                                          UserStatus status, int page, int size) {
+        return toResponse(userRepository.findAllForAdmin(
+                Instant.now(),
+                role != null,
+                role != null ? role : AppRole.USER,
+                status == UserStatus.BANNED,
+                status == UserStatus.ACTIVE,
+                normalizeText(name),
+                normalizeText(email),
+                toPageable(page, size)));
+    }
+
+    private String normalizeText(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
         }
-        String escaped = email.trim()
+        return escapeLike(value.trim().replaceAll("\\s+", " "));
+    }
+
+    private String escapeLike(String value) {
+        return value
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-        return toResponse(
-                userRepository.searchByEmailForAdmin(escaped, Instant.now(), toPageable(page, size)));
     }
 
     private PageResponse<AdminUserListItemDto> toResponse(Page<AdminUserListItemDto> page) {

@@ -54,6 +54,7 @@ public interface MaterialRepository extends JpaRepository<Material,Long>, JpaSpe
         SELECT COUNT(m)
         FROM Material m
         WHERE m.status = :status
+            AND m.isDeleted = false
     """)
     long countByStatus(@Param("status") MaterialStatus status);
 }

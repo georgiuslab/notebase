@@ -23,10 +23,6 @@ public class SubjectController {
 
     @GetMapping
     public ResponseEntity<List<SubjectResponseDto>> getAllSubjects() {
-        List<SubjectResponseDto> subjects = subjectService.getAllSubjects();
-        if (subjects.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(subjects);
+        return ResponseEntity.ok(subjectService.getAllSubjects());
     }
 }

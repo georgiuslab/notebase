@@ -6,12 +6,15 @@ import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 @RestController
 @PreAuthorize("hasRole('ADMIN')")
@@ -21,16 +24,18 @@ public class AdminAuditLogController {
     private final AuditLogService auditLogService;
 
     @Operation(summary = "სისტემური ჟურნალი",
-            description = "აბრუნებს სისტემაში განხორციელებულ მოქმედებებს (დალაგებულს უახლესებით): დრო, ვინ (იმეილი და როლი), " +
+            description = "აბრუნებს სისტემაში განხორციელებულ ქმედებებს (დალაგებულს უახლესების მიხედვით): დრო, ავტორი (იმეილი და როლი), " +
                     "მოქმედება, target (მასალის სათაური ან იუზერის იმეილი) და details (მაგ. უარყოფის მიზეზი ან როლის ცვლილება). " +
-                    "არასავალდებულო action ფილტრი: UPLOAD_MATERIAL, APPROVE_MATERIAL, REJECT_MATERIAL, DELETE_MATERIAL, " +
-                    "CHANGE_ROLE, DISABLE_USER, ENABLE_USER, REPORT_MATERIAL, APPROVE_REPORT, REJECT_REPORT")
+                    "დროის ფორმატი: dd-MM-yyyy")
     @GetMapping
     public ResponseEntity<PageResponse<AuditLogDto>> getLogs(
             @RequestParam(required = false) AuditAction action,
+            @RequestParam(required = false) String actor,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(auditLogService.getLogs(action, page, size));
+        return ResponseEntity.ok(auditLogService.getLogs(action, actor, from, to, page, size));
     }
 }

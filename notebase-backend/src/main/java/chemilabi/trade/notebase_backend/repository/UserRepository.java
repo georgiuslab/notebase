@@ -62,7 +62,7 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     @Query(value = """
             SELECT new chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto(
-                u.keycloakId, u.email, u.avatar, u.role, u.createdAt,
+                u.keycloakId, u.email, u.firstName, u.lastName, u.avatar, u.role, u.createdAt,
                 CASE WHEN EXISTS (
                     SELECT 1 FROM UserBan ub
                     WHERE ub.keycloakUserId = u.keycloakId
@@ -72,32 +72,53 @@ public interface UserRepository extends JpaRepository<User, String> {
             )
             FROM User u
             WHERE u.isDeleted = false
-            """,
-            countQuery = "SELECT COUNT(u) FROM User u WHERE u.isDeleted = false")
-    Page<AdminUserListItemDto> findAllForAdmin(@Param("now") Instant now, Pageable pageable);
-
-    @Query(value = """
-            SELECT new chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto(
-                u.keycloakId, u.email, u.avatar, u.role, u.createdAt,
-                CASE WHEN EXISTS (
+              AND (:filterRole = false OR u.role = :role)
+              AND (:onlyBanned = false OR EXISTS (
                     SELECT 1 FROM UserBan ub
                     WHERE ub.keycloakUserId = u.keycloakId
                       AND ub.active = true
-                      AND (ub.permanent = true OR ub.blockedUntil > :now)
-                ) THEN true ELSE false END
-            )
-            FROM User u
-            WHERE u.isDeleted = false
-              AND LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')) ESCAPE '\\'
+                      AND (ub.permanent = true OR ub.blockedUntil > :now)))
+              AND (:onlyActive = false OR NOT EXISTS (
+                    SELECT 1 FROM UserBan ub
+                    WHERE ub.keycloakUserId = u.keycloakId
+                      AND ub.active = true
+                      AND (ub.permanent = true OR ub.blockedUntil > :now)))
+              AND (:name = '' OR
+                    LOWER(CONCAT(COALESCE(u.firstName, ''), ' ', COALESCE(u.lastName, '')))
+                        LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\'
+                    OR LOWER(CONCAT(COALESCE(u.lastName, ''), ' ', COALESCE(u.firstName, '')))
+                        LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\')
+              AND (:email = '' OR LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')) ESCAPE '\\')
             """,
             countQuery = """
             SELECT COUNT(u) FROM User u
             WHERE u.isDeleted = false
-              AND LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')) ESCAPE '\\'
+              AND (:filterRole = false OR u.role = :role)
+              AND (:onlyBanned = false OR EXISTS (
+                    SELECT 1 FROM UserBan ub
+                    WHERE ub.keycloakUserId = u.keycloakId
+                      AND ub.active = true
+                      AND (ub.permanent = true OR ub.blockedUntil > :now)))
+              AND (:onlyActive = false OR NOT EXISTS (
+                    SELECT 1 FROM UserBan ub
+                    WHERE ub.keycloakUserId = u.keycloakId
+                      AND ub.active = true
+                      AND (ub.permanent = true OR ub.blockedUntil > :now)))
+              AND (:name = '' OR
+                    LOWER(CONCAT(COALESCE(u.firstName, ''), ' ', COALESCE(u.lastName, '')))
+                        LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\'
+                    OR LOWER(CONCAT(COALESCE(u.lastName, ''), ' ', COALESCE(u.firstName, '')))
+                        LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\')
+              AND (:email = '' OR LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')) ESCAPE '\\')
             """)
-    Page<AdminUserListItemDto> searchByEmailForAdmin(@Param("email") String escapedEmail,
-                                                     @Param("now") Instant now,
-                                                     Pageable pageable);
+    Page<AdminUserListItemDto> findAllForAdmin(@Param("now") Instant now,
+                                               @Param("filterRole") boolean filterRole,
+                                               @Param("role") AppRole role,
+                                               @Param("onlyBanned") boolean onlyBanned,
+                                               @Param("onlyActive") boolean onlyActive,
+                                               @Param("name") String name,
+                                               @Param("email") String email,
+                                               Pageable pageable);
 
     @Query("""
         SELECT COUNT(u)
