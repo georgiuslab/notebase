@@ -8,17 +8,20 @@ import java.time.OffsetDateTime;
 public record AdminUserListItemDto(
         String keycloakId,
         String email,
+        String firstName,
+        String lastName,
         String avatar,
         AppRole role,
         OffsetDateTime createdAt,
         UserStatus status
 ) {
-    public AdminUserListItemDto(String keycloakId, String email, String avatar, AppRole role,
-                                OffsetDateTime createdAt, boolean banned) {
-        this(keycloakId, email, avatar, role, createdAt, banned ? UserStatus.BANNED : UserStatus.ACTIVE);
+    public AdminUserListItemDto(String keycloakId, String email, String firstName, String lastName,
+                                String avatar, AppRole role, OffsetDateTime createdAt, boolean banned) {
+        this(keycloakId, email, firstName, lastName, avatar, role, createdAt,
+                banned ? UserStatus.BANNED : UserStatus.ACTIVE);
     }
 
     public AdminUserListItemDto withAvatar(String avatar) {
-        return new AdminUserListItemDto(keycloakId, email, avatar, role, createdAt, status);
+        return new AdminUserListItemDto(keycloakId, email, firstName, lastName, avatar, role, createdAt, status);
     }
 }

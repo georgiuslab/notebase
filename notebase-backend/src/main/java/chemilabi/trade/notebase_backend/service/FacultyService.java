@@ -1,13 +1,20 @@
 package chemilabi.trade.notebase_backend.service;
 
+import chemilabi.trade.notebase_backend.admin.dto.AdminFacultyListItemDto;
+import chemilabi.trade.notebase_backend.admin.service.AuditLogService;
 import chemilabi.trade.notebase_backend.dto.FacultyCreateDto;
 import chemilabi.trade.notebase_backend.dto.FacultyResponseDto;
 import chemilabi.trade.notebase_backend.dto.FacultyUpdateDto;
+import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.dto.SubjectResponseDto;
 import chemilabi.trade.notebase_backend.exception.ResourceConflictException;
 import chemilabi.trade.notebase_backend.exception.ResourceNotFoundException;
 import chemilabi.trade.notebase_backend.model.Faculty;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.repository.FacultyRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +24,14 @@ import java.util.Optional;
 @Service
 public class FacultyService {
 
-    private final FacultyRepository facultyRepository;
+    private static final int MAX_PAGE_SIZE = 100;
 
-    public FacultyService(FacultyRepository facultyRepository) {
+    private final FacultyRepository facultyRepository;
+    private final AuditLogService auditLogService;
+
+    public FacultyService(FacultyRepository facultyRepository, AuditLogService auditLogService) {
         this.facultyRepository = facultyRepository;
+        this.auditLogService = auditLogService;
     }
 
     public List<FacultyResponseDto> getAllFaculties() {
@@ -29,8 +40,18 @@ public class FacultyService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<AdminFacultyListItemDto> getFacultiesForAdmin(int page, int size) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                Sort.by(Sort.Direction.ASC, "id")
+        );
+        return PageResponse.from(facultyRepository.findAllForAdmin(pageable));
+    }
+
     @Transactional
-    public FacultyResponseDto createFaculty(FacultyCreateDto dto) {
+    public FacultyResponseDto createFaculty(FacultyCreateDto dto, String actorId) {
         if (dto.name() == null || dto.name().isBlank()) {
             throw new IllegalArgumentException("ფაკულტეტის სახელი არ უნდა იყოს ცარიელი");
         }
@@ -41,7 +62,9 @@ public class FacultyService {
             Faculty faculty = existingFaculty.get();
             if (faculty.isDeleted()) {
                 faculty.setDeleted(false);
-                return FacultyResponseDto.fromEntity(facultyRepository.save(faculty));
+                Faculty restored = facultyRepository.save(faculty);
+                auditLogService.log(actorId, AuditAction.CREATE_FACULTY, restored.getName(), "აღდგენილია წაშლილი ფაკულტეტი");
+                return FacultyResponseDto.fromEntity(restored);
             } else {
                 throw new IllegalArgumentException("ასეთი ფაკულტეტი უკვე არსებობს");
             }
@@ -52,11 +75,12 @@ public class FacultyService {
         newFaculty.setDeleted(false);
 
         Faculty savedFaculty = facultyRepository.save(newFaculty);
+        auditLogService.log(actorId, AuditAction.CREATE_FACULTY, savedFaculty.getName(), null);
         return FacultyResponseDto.fromEntity(savedFaculty);
     }
 
     @Transactional
-    public FacultyResponseDto updateFaculty(Long id, FacultyUpdateDto dto) {
+    public FacultyResponseDto updateFaculty(Long id, FacultyUpdateDto dto, String actorId) {
         Faculty faculty = facultyRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException("ფაკულტეტი ID-ით " + id + " ვერ მოიძებნა"));
 
@@ -65,12 +89,15 @@ public class FacultyService {
             throw new ResourceConflictException("ასეთი სახელის ფაკულტეტი უკვე არსებობს");
         }
 
+        String oldName = faculty.getName();
         faculty.setName(newName);
-        return FacultyResponseDto.fromEntity(facultyRepository.save(faculty));
+        Faculty saved = facultyRepository.save(faculty);
+        auditLogService.log(actorId, AuditAction.UPDATE_FACULTY, saved.getName(), "სახელი: " + oldName + " → " + newName);
+        return FacultyResponseDto.fromEntity(saved);
     }
 
     @Transactional
-    public void deleteFaculty(Long id) {
+    public void deleteFaculty(Long id, String actorId) {
         Faculty faculty = facultyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("ფაკულტეტი ID-ით " + id + " ვერ მოიძებნა"));
 
@@ -80,6 +107,7 @@ public class FacultyService {
 
         faculty.setDeleted(true);
         facultyRepository.save(faculty);
+        auditLogService.log(actorId, AuditAction.DELETE_FACULTY, faculty.getName(), null);
     }
 
     @Transactional(readOnly = true)

@@ -22,11 +22,7 @@ public class FacultyController {
 
     @GetMapping
     public ResponseEntity<List<FacultyResponseDto>> getAllFaculties() {
-        List<FacultyResponseDto> faculties = facultyService.getAllFaculties();
-        if (faculties.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(faculties);
+        return ResponseEntity.ok(facultyService.getAllFaculties());
     }
 
     @Operation(summary = "მოაქვს კონკრეტული ფაკულტეტის საგნები", description = "ფაილის ატვირთვის ფორმაში, " +

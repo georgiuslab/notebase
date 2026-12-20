@@ -2,6 +2,8 @@ package chemilabi.trade.notebase_backend.admin.controller;
 
 import chemilabi.trade.notebase_backend.admin.dto.AdminUserListItemDto;
 import chemilabi.trade.notebase_backend.admin.dto.BanUserRequest;
+import chemilabi.trade.notebase_backend.admin.enums.AppRole;
+import chemilabi.trade.notebase_backend.admin.enums.UserStatus;
 import chemilabi.trade.notebase_backend.admin.service.AdminUserQueryService;
 import chemilabi.trade.notebase_backend.dto.PageResponse;
 import chemilabi.trade.notebase_backend.admin.dto.UpdateUserRoleRequest;
@@ -31,7 +33,7 @@ public class AdminUserController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "იუზერების სია ადმინის პანელისთვის",
-            description = "აბრუნებს keycloakId-ს, იმეილს, როლს, რეგისტრაციის თარიღს და სტატუსს (ACTIVE / BANNED). წაშლილი იუზერები არ შედის")
+            description = "აბრუნებს keycloakId-ს, იმეილს, სახელს, გვარს, როლს, რეგისტრაციის თარიღს და სტატუსს (ACTIVE / BANNED). წაშლილი იუზერები არ შედის.")
     @GetMapping
     public ResponseEntity<PageResponse<AdminUserListItemDto>> getUsers(
             @RequestParam(defaultValue = "0") int page,
@@ -42,14 +44,19 @@ public class AdminUserController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "იუზერების ძებნა იმეილით",
-            description = "ეძებს იმეილის ნაწილობრივი დამთხვევით (დიდი/პატარა ასოები არ განსხვავდება). შედეგის ფორმატი იგივეა, რაც იუზერების სიის")
+            description = "ეძებს იმეილის ნაწილობრივი დამთხვევით (დიდი/პატარა ასოები არ განსხვავდება). " +
+                    "დამატებით არასავალდებულო პარამეტრებია name (სახელისა და გვარის ნაწილობრივი დამთხვევა, ერთად ან ცალ-ცალკე, ნებისმიერი თანმიმდევრობით), " +
+                    "role (USER, MODERATOR, ADMIN) და status (ACTIVE, BANNED).")
     @GetMapping("/search")
     public ResponseEntity<PageResponse<AdminUserListItemDto>> searchUsers(
-            @RequestParam String email,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) AppRole role,
+            @RequestParam(required = false) UserStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(adminUserQueryService.searchByEmail(email, page, size));
+        return ResponseEntity.ok(adminUserQueryService.searchUsers(email, name, role, status, page, size));
     }
 
     @PatchMapping("/{userId}/role")
@@ -100,8 +107,9 @@ public class AdminUserController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "ფრთხილად!!! რეალურად შლის იუზერს ქიქლოქის ბაზიდან, არ წარმოადგენს soft delete-ს!!!")
     @DeleteMapping("/{userId}/delete")
-    public ResponseEntity<Void> deleteUser(@PathVariable String userId){
-        userDeleteService.deleteUser(userId);
+    public ResponseEntity<Void> deleteUser(@PathVariable String userId,
+                                           @AuthenticationPrincipal Jwt jwt){
+        userDeleteService.deleteUser(userId, jwt.getSubject());
         return ResponseEntity.ok().build();
     }
 }

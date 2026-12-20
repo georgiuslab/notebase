@@ -3,6 +3,7 @@ package chemilabi.trade.notebase_backend.admin.service;
 import chemilabi.trade.notebase_backend.admin.controller.KeycloakAdminClient;
 import chemilabi.trade.notebase_backend.exception.UserNotFoundException;
 import chemilabi.trade.notebase_backend.model.User;
+import chemilabi.trade.notebase_backend.model.enums.AuditAction;
 import chemilabi.trade.notebase_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +19,10 @@ public class UserDeleteService {
     private final KeycloakAdminClient keycloakAdminClient;
     private final SessionRevocationService sessionRevocationService;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
     @Transactional
-    public void deleteUser(String userId) {
+    public void deleteUser(String userId, String actorId) {
         User user = userRepository.findById(userId).orElseThrow(
                 () -> new UserNotFoundException("User with id: " + userId + " not found")
         );
@@ -33,6 +35,8 @@ public class UserDeleteService {
 
         if (user.isDeleted()) return;
 
+        String deletedEmail = user.getEmail();
+
         try {
             user.anonymize();
         } catch (Exception e) {
@@ -40,6 +44,7 @@ public class UserDeleteService {
         }
 
         keycloakAdminClient.deleteUser(userId);
+        auditLogService.log(actorId, AuditAction.DELETE_USER, deletedEmail, null);
 
         sessionRevocationService.revokeSessionsIssuedBefore(userId, Instant.now());
 

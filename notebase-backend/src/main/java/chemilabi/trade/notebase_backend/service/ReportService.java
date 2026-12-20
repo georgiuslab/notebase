@@ -29,12 +29,7 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public List<ReportListDto> getPendingReports() {
-        List<Report> reports = reportRepository.findByStatus(ReportStatus.PENDING);
-        if (reports.isEmpty()) {
-            throw new ResourceNotFoundException("Pending reports not found");
-        }
-
-        return reports.stream()
+        return reportRepository.findByStatus(ReportStatus.PENDING).stream()
                 .map(ReportListDto::fromEntity)
                 .toList();
     }

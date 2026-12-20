@@ -11,9 +11,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -36,15 +39,19 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AuditLogDto> getLogs(AuditAction action, int page, int size) {
+    public PageResponse<AuditLogDto> getLogs(AuditAction action, String actor, LocalDate from, LocalDate to,
+                                             int page, int size) {
         Pageable pageable = PageRequest.of(
                 Math.max(page, 0),
                 Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by(Sort.Direction.DESC, "createdAt", "id")
         );
-        return PageResponse.from((action == null
-                ? auditLogRepository.findAllForAdmin(pageable)
-                : auditLogRepository.findAllByActionForAdmin(action, pageable))
-                .map(AuditLogDto::fromEntity));
+        Specification<AuditLog> spec = Specification
+                .where(AuditLogSpecifications.withActor())
+                .and(AuditLogSpecifications.hasAction(action))
+                .and(AuditLogSpecifications.actorMatches(actor))
+                .and(AuditLogSpecifications.createdFrom(from != null ? from.atStartOfDay() : null))
+                .and(AuditLogSpecifications.createdBefore(to != null ? to.plusDays(1).atStartOfDay() : null));
+        return PageResponse.from(auditLogRepository.findAll(spec, pageable).map(AuditLogDto::fromEntity));
     }
 }
